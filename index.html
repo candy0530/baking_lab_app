@@ -141,7 +141,8 @@
         .drag-handle:active {
             cursor: grabbing;
         }
-        .recipe-row.dragging {
+        .recipe-row.dragging,
+        .step-row.dragging {
             opacity: 0.5;
             background-color: #f1f3f5;
             border: 1px dashed #ced4da;
@@ -150,6 +151,55 @@
         body:not(.logged-in) .drag-handle {
             pointer-events: none;
             opacity: 0.3;
+        }
+
+        /* 製作步驟階段與步驟樣式 */
+        .step-section {
+            border-left: 4px solid #0d6efd !important;
+        }
+        .step-num-badge {
+            min-width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background-color: #e7f1ff;
+            color: #0d6efd;
+            font-weight: 700;
+            font-size: 0.8rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            user-select: none;
+        }
+        .step-text {
+            font-size: 0.9rem;
+            line-height: 1.45;
+            resize: none;
+            overflow-y: hidden;
+        }
+        .step-view-stage {
+            border-left: 4px solid #0d6efd;
+            background-color: #fff;
+            border-radius: 8px;
+        }
+        .step-check-item {
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+            border-radius: 6px;
+        }
+        .step-check-item:hover {
+            background-color: #f8f9fa;
+        }
+        .step-check-item.step-done {
+            background-color: #f1f8f5;
+        }
+        .step-check-item.step-done .step-view-text {
+            text-decoration: line-through;
+            color: #6c757d;
+        }
+        .step-check-item.step-done .step-num-badge {
+            background-color: #198754;
+            color: #fff;
         }
     </style>
 </head>
@@ -206,6 +256,20 @@
             <option value="包"></option>
             <option value="盒"></option>
             <option value="件"></option>
+        </datalist>
+        <datalist id="step-stage-list">
+            <option value="前置作業"></option>
+            <option value="主麵團"></option>
+            <option value="中種麵團"></option>
+            <option value="油皮"></option>
+            <option value="油酥"></option>
+            <option value="內餡"></option>
+            <option value="基礎發酵"></option>
+            <option value="分割滾圓與鬆弛"></option>
+            <option value="包餡與整形"></option>
+            <option value="最後發酵"></option>
+            <option value="入爐烘烤"></option>
+            <option value="出爐冷卻與裝飾"></option>
         </datalist>
         <!-- 分頁導覽：點到哪一頁才載入哪一頁 -->
         <ul class="nav nav-pills nav-fill mb-3 mt-3 bg-white rounded shadow-sm p-1" id="mainTabs" role="tablist">
@@ -266,10 +330,22 @@
                             <button type="button" class="btn btn-sm btn-outline-primary flex-grow-1 fw-bold auth-only" onclick="addRecipeSection('target-recipe-container', false, true, '📦 包材')">📦 新增包材區塊</button>
                         </div>
 
-                        <div class="mb-3">
-                            <label class="form-label text-muted small mb-1">製作步驟</label>
-                            <textarea class="form-control" id="target_steps" rows="3"
-                                placeholder="1. 麵粉過篩...&#10;2. 烤箱預熱..."></textarea>
+                        <div class="mb-3 p-3 bg-white rounded border">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-1">
+                                <div class="section-title mb-0">📋 製作步驟 (分階段與步驟)</div>
+                                <div class="d-flex gap-1">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 auth-only" style="font-size: 0.8rem;" onclick="syncStepSectionsFromRecipe()" title="將上方配方區塊名稱帶入作為製作階段">🔗 帶入配方區塊</button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.8rem;" id="btnToggleStepsMode" onclick="toggleStepsViewMode()">📖 閱讀檢視</button>
+                                </div>
+                            </div>
+                            <div id="target-steps-edit-wrap">
+                                <div id="target-steps-container"></div>
+                                <div class="d-flex gap-2 mt-1">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1 fw-bold auth-only" onclick="addStepSection('target-steps-container', '製作階段', [''], true)">➕ 新增階段（區塊）</button>
+                                </div>
+                            </div>
+                            <div id="target-steps-view-wrap" style="display: none;"></div>
+                            <textarea class="form-control d-none" id="target_steps" rows="3"></textarea>
                         </div>
 
                         <div class="row mb-2">
@@ -326,6 +402,17 @@
                                     class="text-danger">*</span></label>
                             <input type="text" list="purpose-list" class="form-control" id="experiment_purpose"
                                 placeholder="例如: 減糖30%實驗, 顧客訂單製作, 早餐調配, 試做" required>
+                        </div>
+
+                        <!-- 📋 實驗時同步觀看標準製作步驟 -->
+                        <div class="mb-3 bg-white rounded border" id="experiment-steps-card" style="display: none;">
+                            <div class="p-2 d-flex justify-content-between align-items-center" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#experimentStepsCollapse" aria-expanded="false">
+                                <span class="text-primary small fw-bold">📋 標準製作步驟導覽（點擊展開 / 可勾選進度）</span>
+                                <span class="badge bg-primary-subtle text-primary border small">展開 / 收合</span>
+                            </div>
+                            <div class="collapse border-top" id="experimentStepsCollapse">
+                                <div class="p-2 bg-light" id="experiment-steps-body"></div>
+                            </div>
                         </div>
 
                         <div class="d-flex justify-content-between align-items-center mb-1">
@@ -704,20 +791,6 @@
             document.getElementById('recipe_name').value = combined;
         }
 
-        function clearAllRecipeFields() {
-            document.getElementById('recipe_main_name').value = '';
-            document.getElementById('recipe_version_name').value = '';
-            document.getElementById('recipe_name').value = '';
-            document.getElementById('target_steps').value = '';
-            document.getElementById('target_temp_up').value = '';
-            document.getElementById('target_temp_down').value = '';
-            document.getElementById('target_time').value = '';
-            document.getElementById('target-recipe-container').innerHTML = '';
-            parseAndRenderRecipe('', 'target-recipe-container', false, true);
-            document.getElementById('record-selection-area').style.display = 'none';
-            document.getElementById('recordForm').style.display = 'none';
-        }
-
         // ====== 登入機制 ======
         function checkAuth() {
             return localStorage.getItem('baking_lab_auth') === 'true' || sessionStorage.getItem('baking_lab_auth') === 'true';
@@ -738,6 +811,9 @@
 
             // 未登入時只能使用「經典食譜管理」分頁，其餘實驗相關分頁需登入
             if (!isLoggedIn) showMainTab('tab-recipe-btn');
+
+            // 若有步驟內容且未登入，預設切換為閱讀檢視方便觀看
+            if (typeof syncStepsModeForAuth === 'function') syncStepsModeForAuth();
 
             if (dbRecords.length > 0 || dbRecipes.length > 0) renderRecordsAccordion();
         }
@@ -1228,6 +1304,437 @@
             });
         }
 
+        // ====== 📋 製作步驟（分階段與步驟）管理與檢視工具 ======
+        let isStepsViewMode = false;
+
+        function stripStepNumberPrefix(line) {
+            return String(line || '').trim().replace(/^(?:\d+[\.\、\)\s]+|\(\d+\)\s*|[-•]\s*)/, '').trim();
+        }
+
+        function parseStepsText(stepsString) {
+            if (!stepsString || !String(stepsString).trim()) return [];
+            const lines = String(stepsString).split('\n');
+            const sections = [];
+            let currentSec = null;
+
+            lines.forEach(rawLine => {
+                const line = rawLine.trim();
+                if (!line) return;
+
+                if (line.startsWith('## ')) {
+                    const title = line.replace('## ', '').trim() || '製作階段';
+                    currentSec = { title, steps: [] };
+                    sections.push(currentSec);
+                    return;
+                }
+
+                const bracketMatch = line.match(/^【(.+?)】$/);
+                if (bracketMatch) {
+                    currentSec = { title: bracketMatch[1].trim() || '製作階段', steps: [] };
+                    sections.push(currentSec);
+                    return;
+                }
+
+                if (!currentSec) {
+                    currentSec = { title: '製作步驟', steps: [] };
+                    sections.push(currentSec);
+                }
+
+                const cleanStep = stripStepNumberPrefix(line);
+                if (cleanStep) {
+                    currentSec.steps.push(cleanStep);
+                }
+            });
+
+            return sections.filter(s => s.title || s.steps.length > 0);
+        }
+
+        function compileSteps(containerId = 'target-steps-container') {
+            const container = document.getElementById(containerId);
+            if (!container) return document.getElementById('target_steps')?.value || '';
+
+            const blocks = [];
+            container.querySelectorAll('.step-section').forEach(sec => {
+                const titleInput = sec.querySelector('.step-section-title');
+                const title = (titleInput ? titleInput.value.trim() : '') || '製作步驟';
+                const stepLines = [];
+                sec.querySelectorAll('.step-row .step-text').forEach(inp => {
+                    const val = stripStepNumberPrefix(inp.value);
+                    if (val) {
+                        stepLines.push(`${stepLines.length + 1}. ${val}`);
+                    }
+                });
+                if (stepLines.length > 0) {
+                    blocks.push(`## ${title}\n${stepLines.join('\n')}`);
+                }
+            });
+
+            const compiled = blocks.join('\n\n').trim();
+            const hiddenTextarea = document.getElementById('target_steps');
+            if (hiddenTextarea) hiddenTextarea.value = compiled;
+            return compiled;
+        }
+
+        function renumberSteps(sectionId) {
+            const sec = document.getElementById(sectionId);
+            if (!sec) return;
+            sec.querySelectorAll('.step-row').forEach((row, idx) => {
+                const badge = row.querySelector('.step-num-badge');
+                if (badge) badge.textContent = String(idx + 1);
+            });
+        }
+
+        function renumberStepSections(containerId = 'target-steps-container') {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            container.querySelectorAll('.step-section').forEach((sec, idx) => {
+                const badge = sec.querySelector('.step-stage-badge');
+                if (badge) badge.textContent = `階段 ${idx + 1}`;
+                renumberSteps(sec.id);
+            });
+        }
+
+        function autoResizeStepTextarea(el) {
+            if (!el) return;
+            el.style.height = 'auto';
+            if (el.scrollHeight > 0) {
+                el.style.height = el.scrollHeight + 'px';
+            }
+        }
+
+        function setupStepDragAndDrop(containerRows, containerId = 'target-steps-container') {
+            containerRows.addEventListener('dragover', e => {
+                e.preventDefault();
+                const dragging = document.querySelector('.step-row.dragging');
+                if (!dragging) return;
+                const draggableElements = [...containerRows.querySelectorAll('.step-row:not(.dragging)')];
+                const afterElement = draggableElements.reduce((closest, child) => {
+                    const box = child.getBoundingClientRect();
+                    const offset = e.clientY - box.top - box.height / 2;
+                    if (offset < 0 && offset > closest.offset) {
+                        return { offset: offset, element: child };
+                    }
+                    return closest;
+                }, { offset: Number.NEGATIVE_INFINITY }).element;
+
+                if (afterElement == null) {
+                    containerRows.appendChild(dragging);
+                } else {
+                    containerRows.insertBefore(dragging, afterElement);
+                }
+                renumberStepSections(containerId);
+            });
+            containerRows.addEventListener('drop', () => {
+                renumberStepSections(containerId);
+                compileSteps(containerId);
+            });
+        }
+
+        function addStepSection(containerId = 'target-steps-container', title = '製作階段', steps = [''], focusFirst = false) {
+            const container = document.getElementById(containerId);
+            if (!container) return null;
+
+            const sectionId = 'step-sec-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+            const sec = document.createElement('div');
+            sec.className = 'step-section mb-3 border border-2 border-light bg-light rounded p-2 shadow-sm';
+            sec.id = sectionId;
+
+            sec.innerHTML = `
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+                    <div class="d-flex align-items-center gap-2 flex-grow-1">
+                        <span class="badge bg-primary step-stage-badge">階段 1</span>
+                        <input type="text" list="step-stage-list" class="form-control form-control-sm step-section-title fw-bold text-primary" style="max-width: 240px;" placeholder="階段名稱 (如: 油皮、包餡、烘烤)" value="${escHtml(title)}">
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 auth-only" onclick="removeStepSection('${sectionId}', '${containerId}')">🗑️ 刪除此階段</button>
+                </div>
+                <div class="step-rows-container"></div>
+                <button type="button" class="btn btn-sm btn-white bg-white border w-100 mt-1 text-primary fw-bold auth-only" onclick="addStepRow('${sectionId}', '', true)">＋ 新增步驟至此階段</button>
+            `;
+
+            container.appendChild(sec);
+
+            const titleInput = sec.querySelector('.step-section-title');
+            if (titleInput) {
+                titleInput.addEventListener('input', () => compileSteps(containerId));
+            }
+
+            const rowsContainer = sec.querySelector('.step-rows-container');
+            if (rowsContainer) {
+                setupStepDragAndDrop(rowsContainer, containerId);
+            }
+
+            const initialSteps = (Array.isArray(steps) && steps.length > 0) ? steps : [''];
+            initialSteps.forEach((st, i) => {
+                addStepRow(sectionId, st, focusFirst && i === 0);
+            });
+
+            renumberStepSections(containerId);
+            compileSteps(containerId);
+            return sectionId;
+        }
+
+        function removeStepSection(sectionId, containerId = 'target-steps-container') {
+            const sec = document.getElementById(sectionId);
+            if (!sec) return;
+            sec.remove();
+            const container = document.getElementById(containerId);
+            if (container && container.querySelectorAll('.step-section').length === 0) {
+                addStepSection(containerId, '製作步驟', ['']);
+            } else {
+                renumberStepSections(containerId);
+                compileSteps(containerId);
+            }
+        }
+
+        function addStepRow(sectionId, text = '', focusNew = false, insertAfterRow = null) {
+            const sec = document.getElementById(sectionId);
+            if (!sec) return null;
+            const rowsContainer = sec.querySelector('.step-rows-container');
+            if (!rowsContainer) return null;
+
+            const row = document.createElement('div');
+            row.className = 'd-flex align-items-start gap-2 mb-2 step-row';
+
+            row.innerHTML = `
+                <div class="drag-handle text-muted pt-1" title="拖拉調整步驟順序">☰</div>
+                <span class="step-num-badge mt-1">1</span>
+                <textarea rows="1" class="form-control form-control-sm step-text flex-grow-1" placeholder="輸入步驟內容（按 Enter 可快速新增下一步驟）">${escHtml(text)}</textarea>
+                <button type="button" class="btn btn-sm btn-outline-danger px-2 py-0 mt-1 auth-only" title="刪除此步驟">×</button>
+            `;
+
+            const delBtn = row.querySelector('button');
+            delBtn.addEventListener('click', () => {
+                const allRows = rowsContainer.querySelectorAll('.step-row');
+                if (allRows.length <= 1) {
+                    const ta = row.querySelector('.step-text');
+                    if (ta) { ta.value = ''; autoResizeStepTextarea(ta); }
+                } else {
+                    row.remove();
+                    renumberSteps(sectionId);
+                }
+                compileSteps();
+            });
+
+            const textarea = row.querySelector('.step-text');
+            textarea.addEventListener('input', function () {
+                autoResizeStepTextarea(this);
+                compileSteps();
+            });
+
+            textarea.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+                    e.preventDefault();
+                    addStepRow(sectionId, '', true, row);
+                } else if (e.key === 'Backspace' && this.value === '' && !e.isComposing) {
+                    const allRows = [...rowsContainer.querySelectorAll('.step-row')];
+                    const idx = allRows.indexOf(row);
+                    if (allRows.length > 1 && idx > 0) {
+                        e.preventDefault();
+                        const prevTa = allRows[idx - 1].querySelector('.step-text');
+                        row.remove();
+                        renumberSteps(sectionId);
+                        compileSteps();
+                        if (prevTa) {
+                            prevTa.focus();
+                            prevTa.selectionStart = prevTa.selectionEnd = prevTa.value.length;
+                        }
+                    }
+                }
+            });
+
+            row.addEventListener('dragstart', () => row.classList.add('dragging'));
+            row.addEventListener('dragend', () => {
+                row.classList.remove('dragging');
+                row.removeAttribute('draggable');
+                renumberStepSections();
+                compileSteps();
+            });
+
+            const handle = row.querySelector('.drag-handle');
+            if (handle) {
+                handle.addEventListener('mousedown', () => row.setAttribute('draggable', 'true'));
+                handle.addEventListener('mouseup', () => row.removeAttribute('draggable'));
+            }
+
+            if (insertAfterRow && insertAfterRow.parentNode === rowsContainer) {
+                insertAfterRow.after(row);
+            } else {
+                rowsContainer.appendChild(row);
+            }
+
+            renumberSteps(sectionId);
+            setTimeout(() => autoResizeStepTextarea(textarea), 0);
+            if (focusNew) {
+                setTimeout(() => textarea.focus(), 0);
+            }
+            compileSteps();
+            return row;
+        }
+
+        function syncStepSectionsFromRecipe() {
+            const recipeContainer = document.getElementById('target-recipe-container');
+            const stepsContainer = document.getElementById('target-steps-container');
+            if (!recipeContainer || !stepsContainer) return;
+
+            const recipeSecNames = [];
+            recipeContainer.querySelectorAll('.recipe-section').forEach(sec => {
+                const name = sec.querySelector('.section-title-name')?.value?.trim() || '';
+                if (name && !name.includes('包材') && !name.includes('📦')) {
+                    recipeSecNames.push(name);
+                }
+            });
+
+            if (recipeSecNames.length === 0) {
+                return alert('上方配方目前尚無食材區塊名稱可帶入。');
+            }
+
+            if (isStepsViewMode) toggleStepsViewMode(false);
+
+            const existingStepSecs = [...stepsContainer.querySelectorAll('.step-section')];
+            const existingNames = existingStepSecs.map(s => s.querySelector('.step-section-title')?.value?.trim() || '');
+
+            // 若目前只有一個預設空白階段，直接將第一個區塊名稱套用上去
+            let startIdx = 0;
+            if (existingStepSecs.length === 1) {
+                const firstSec = existingStepSecs[0];
+                const firstTitle = firstSec.querySelector('.step-section-title')?.value?.trim() || '';
+                const firstRows = [...firstSec.querySelectorAll('.step-text')].map(t => t.value.trim()).filter(Boolean);
+                if ((firstTitle === '製作步驟' || firstTitle === '製作階段' || !firstTitle) && firstRows.length === 0) {
+                    firstSec.querySelector('.step-section-title').value = recipeSecNames[0];
+                    existingNames[0] = recipeSecNames[0];
+                    startIdx = 1;
+                }
+            }
+
+            let addedCount = startIdx;
+            for (let i = startIdx; i < recipeSecNames.length; i++) {
+                const rName = recipeSecNames[i];
+                if (!existingNames.includes(rName)) {
+                    addStepSection('target-steps-container', rName, ['']);
+                    existingNames.push(rName);
+                    addedCount++;
+                }
+            }
+
+            if (!existingNames.includes('入爐烘烤')) {
+                addStepSection('target-steps-container', '入爐烘烤', ['']);
+                addedCount++;
+            }
+
+            renumberStepSections('target-steps-container');
+            compileSteps('target-steps-container');
+        }
+
+        function renderStepsReadViewHtml(stepsString) {
+            const sections = parseStepsText(stepsString);
+            if (sections.length === 0) {
+                return '<div class="text-muted small p-2 text-center">尚無製作步驟紀錄。</div>';
+            }
+
+            return `
+                <div class="small text-muted mb-2">💡 點擊各步驟可標記「已完成 ✅」，方便製作過程中核對進度：</div>
+                ${sections.map((sec, sIdx) => `
+                    <div class="step-view-stage border p-2 mb-2 shadow-sm">
+                        <div class="d-flex align-items-center justify-content-between border-bottom pb-1 mb-2">
+                            <div>
+                                <span class="badge bg-primary me-1">階段 ${sIdx + 1}</span>
+                                <strong class="text-primary">${escHtml(sec.title)}</strong>
+                            </div>
+                            <span class="badge bg-light text-secondary border">${sec.steps.length} 步驟</span>
+                        </div>
+                        <div class="d-flex flex-column gap-1">
+                            ${sec.steps.map((st, idx) => `
+                                <div class="d-flex align-items-start gap-2 p-1 step-check-item" onclick="this.classList.toggle('step-done')" title="點擊切換完成狀態">
+                                    <span class="step-num-badge">${idx + 1}</span>
+                                    <div class="step-view-text flex-grow-1" style="line-height: 1.5; padding-top: 2px;">${escHtml(st)}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('')}
+            `;
+        }
+
+        function toggleStepsViewMode(forceView) {
+            const editWrap = document.getElementById('target-steps-edit-wrap');
+            const viewWrap = document.getElementById('target-steps-view-wrap');
+            const btn = document.getElementById('btnToggleStepsMode');
+            if (!editWrap || !viewWrap) return;
+
+            isStepsViewMode = (typeof forceView === 'boolean') ? forceView : !isStepsViewMode;
+
+            if (isStepsViewMode) {
+                const compiled = compileSteps('target-steps-container');
+                viewWrap.innerHTML = renderStepsReadViewHtml(compiled);
+                editWrap.style.display = 'none';
+                viewWrap.style.display = 'block';
+                if (btn) {
+                    btn.innerText = '✏️ 切換編輯模式';
+                    btn.classList.replace('btn-outline-primary', 'btn-primary');
+                }
+            } else {
+                editWrap.style.display = 'block';
+                viewWrap.style.display = 'none';
+                if (btn) {
+                    btn.innerText = '📖 閱讀檢視';
+                    btn.classList.replace('btn-primary', 'btn-outline-primary');
+                }
+                document.querySelectorAll('#target-steps-container .step-text').forEach(autoResizeStepTextarea);
+            }
+        }
+
+        function syncStepsModeForAuth() {
+            const isLoggedIn = checkAuth();
+            const compiled = document.getElementById('target_steps')?.value || '';
+            if (!isLoggedIn && compiled.trim()) {
+                toggleStepsViewMode(true);
+            } else if (isLoggedIn && isStepsViewMode && !compiled.trim()) {
+                toggleStepsViewMode(false);
+            }
+        }
+
+        function updateExperimentStepsView(stepsString) {
+            const card = document.getElementById('experiment-steps-card');
+            const body = document.getElementById('experiment-steps-body');
+            if (!card || !body) return;
+
+            const sections = parseStepsText(stepsString);
+            if (sections.length === 0) {
+                card.style.display = 'none';
+                body.innerHTML = '';
+                return;
+            }
+            card.style.display = 'block';
+            body.innerHTML = renderStepsReadViewHtml(stepsString);
+        }
+
+        function parseAndRenderSteps(stepsString, containerId = 'target-steps-container') {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            container.innerHTML = '';
+
+            const hiddenTextarea = document.getElementById('target_steps');
+            if (hiddenTextarea) hiddenTextarea.value = stepsString || '';
+
+            const sections = parseStepsText(stepsString);
+            if (sections.length === 0) {
+                addStepSection(containerId, '製作步驟', ['']);
+            } else {
+                sections.forEach(sec => {
+                    addStepSection(containerId, sec.title, sec.steps.length > 0 ? sec.steps : ['']);
+                });
+            }
+
+            compileSteps(containerId);
+            updateExperimentStepsView(document.getElementById('target_steps')?.value || '');
+
+            if (!checkAuth() && sections.length > 0) {
+                toggleStepsViewMode(true);
+            } else {
+                toggleStepsViewMode(false);
+            }
+        }
+
         // 設定實驗目的快捷鍵
         function setPurpose(value) {
             document.getElementById('experiment_purpose').value = value;
@@ -1236,10 +1743,12 @@
         // 清除所有配方欄位
         function clearAllRecipeFields() {
             if (!confirm('確定要清除所有欄位嗎？這將清空品項名稱、食材、步驟及溫度/時間設定。')) return;
+            document.getElementById('recipe_main_name').value = '';
+            document.getElementById('recipe_version_name').value = '';
             document.getElementById('recipe_name').value = '';
             document.getElementById('target-recipe-container').innerHTML = '';
             parseAndRenderRecipe('', 'target-recipe-container', false, true);
-            document.getElementById('target_steps').value = '';
+            parseAndRenderSteps('', 'target-steps-container');
             document.getElementById('target_temp_up').value = '';
             document.getElementById('target_temp_down').value = '';
             document.getElementById('target_time').value = '';
@@ -1472,8 +1981,10 @@
                 renderPurchases();
                 renderCloudOrders();
                 parseAndRenderRecipe('', 'target-recipe-container', false, true);
+                parseAndRenderSteps('', 'target-steps-container');
             } catch (error) {
                 container.innerHTML = '<p class="text-danger text-center">載入失敗</p>';
+                parseAndRenderSteps('', 'target-steps-container');
             }
         }
 
@@ -1718,6 +2229,10 @@
             });
 
             const targetRecipeStr = compiledLines.join('\n');
+            const baseRecipe = dbRecipes.find(r => r.recipe_name === currentRecipeName);
+            const inheritedSteps = (baseRecipe && baseRecipe.target_steps)
+                ? baseRecipe.target_steps
+                : `## 版本說明\n1. 根據實驗 [${defaultPurpose}] 升格成經典配方版本 (${new Date().toLocaleDateString('zh-TW')})`;
 
             const payload = {
                 action: 'save_recipe',
@@ -1726,7 +2241,7 @@
                 target_temp_up: defaultTempUp,
                 target_temp_down: defaultTempDown,
                 target_time: defaultTime,
-                target_steps: `根據實驗 [${defaultPurpose}] 升格成經典配方版本 (${new Date().toLocaleDateString('zh-TW')})`
+                target_steps: inheritedSteps
             };
 
             try {
@@ -1759,7 +2274,7 @@
                 document.getElementById('target_temp_up').value = recipe.target_temp_up || '';
                 document.getElementById('target_temp_down').value = recipe.target_temp_down || '';
                 document.getElementById('target_time').value = recipe.target_time || '';
-                document.getElementById('target_steps').value = recipe.target_steps || '';
+                parseAndRenderSteps(recipe.target_steps || '', 'target-steps-container');
 
                 // 找出該主品項下的所有歷史紀錄
                 const historyRecords = dbRecords.filter(r => {
@@ -1809,6 +2324,8 @@
             const targetRecipeStr = compileRecipe('target-recipe-container', false);
             if (!targetRecipeStr) return alert('請填寫標的食譜內容');
 
+            const targetStepsStr = compileSteps('target-steps-container');
+
             const btn = document.getElementById('btnSaveRecipe');
             btn.disabled = true;
             const originalText = btn.innerText;
@@ -1821,7 +2338,7 @@
                 target_temp_up: document.getElementById('target_temp_up').value,
                 target_temp_down: document.getElementById('target_temp_down').value,
                 target_time: document.getElementById('target_time').value,
-                target_steps: document.getElementById('target_steps').value
+                target_steps: targetStepsStr
             };
 
             try {
@@ -1869,6 +2386,7 @@
             if (saveBtn) saveBtn.innerText = '儲存實驗紀錄';
 
             copyOriginalToActual();
+            updateExperimentStepsView(compileSteps('target-steps-container'));
             document.getElementById('recordForm').scrollIntoView({ behavior: 'smooth' });
         }
 
@@ -1900,6 +2418,7 @@
             parseAndRenderRecipe(record.actual_recipe || '', 'actual-recipe-container', true, false);
             loadContainerRows(record.containers_json || '');
             lastAutoYield = '';
+            updateExperimentStepsView(compileSteps('target-steps-container'));
 
             const resultDiv = document.getElementById('costResult');
             if (resultDiv) resultDiv.style.display = 'none';
@@ -1986,6 +2505,10 @@
             if (e.target.id === 'tab-records-btn' && recordsDirty) {
                 recordsDirty = false;
                 renderRecordsAccordionNow();
+            } else if (e.target.id === 'tab-experiment-btn') {
+                updateExperimentStepsView(compileSteps('target-steps-container'));
+            } else if (e.target.id === 'tab-recipe-btn') {
+                document.querySelectorAll('#target-steps-container .step-text').forEach(autoResizeStepTextarea);
             }
         });
 
@@ -2429,6 +2952,7 @@
         }
 
         // 頁面初始化
+        parseAndRenderSteps('', 'target-steps-container');
         updateUIForLoginState();
         loadData();
 
