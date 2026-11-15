@@ -56,6 +56,7 @@
 | K | `total_cost` | 數字 (Number) | 本次烘焙所使用的食材預估總成本 ($) |
 | L | `oven_spec` | 字串 (String) | 所使用的烤箱設備規格 (如 `Panasonic 38L`, `中部電機`) |
 | M | `containers_json` | 字串 (JSON) | 本次使用的容器陣列（含名稱、個數、每個麵團/麵糊克數快照）；空陣列代表不使用容器 |
+| N | `actual_steps` | 字串 (String) | 本次實驗實際操作的製作步驟（分階段與步驟格式，若未填則沿用對應食譜之 `target_steps`） |
 
 ### 2.4. `Purchases` 工作表
 記錄食材採買與進貨紀錄，用於精算烘焙成本。

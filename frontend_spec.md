@@ -149,6 +149,7 @@
 - **欄位**：
   - `experiment_purpose`：實驗目的/重點（提供預設下拉選項：`試做`、`減糖`、`減油`）。
   - `actual_recipe`：本次烘焙實驗的實作食材表格。
+  - `actual_steps`：本次烘焙實驗的分階段製作步驟編輯與檢視器（`#actual-steps-container`，支援「⬇️ 帶入原始步驟」、「🔗 帶入配方區塊」、「📖 閱讀檢視」勾選進度與拖拉排序）。
   - `actual_temp_up` 與 `actual_temp_down`：烤箱上下火溫度 (°C)。
   - `actual_time`：烘焙時間（分鐘）。
   - `oven_spec`：烤箱設備選擇（`Panasonic 38L`、`中部電機`）。

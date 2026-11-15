@@ -404,17 +404,6 @@
                                 placeholder="例如: 減糖30%實驗, 顧客訂單製作, 早餐調配, 試做" required>
                         </div>
 
-                        <!-- 📋 實驗時同步觀看標準製作步驟 -->
-                        <div class="mb-3 bg-white rounded border" id="experiment-steps-card" style="display: none;">
-                            <div class="p-2 d-flex justify-content-between align-items-center" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#experimentStepsCollapse" aria-expanded="false">
-                                <span class="text-primary small fw-bold">📋 標準製作步驟導覽（點擊展開 / 可勾選進度）</span>
-                                <span class="badge bg-primary-subtle text-primary border small">展開 / 收合</span>
-                            </div>
-                            <div class="collapse border-top" id="experimentStepsCollapse">
-                                <div class="p-2 bg-light" id="experiment-steps-body"></div>
-                            </div>
-                        </div>
-
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <div class="text-muted small fw-bold">實驗配方明細 (實際秤重克數)</div>
                             <div>
@@ -427,6 +416,26 @@
                         <div class="d-flex gap-2 mt-1 mb-3">
                             <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1 fw-bold auth-only" onclick="addRecipeSection('actual-recipe-container', true, false, '主麵團')">➕ 新增食材區塊</button>
                             <button type="button" class="btn btn-sm btn-outline-primary flex-grow-1 fw-bold auth-only" onclick="addRecipeSection('actual-recipe-container', true, false, '📦 包材')">📦 新增包材區塊</button>
+                        </div>
+
+                        <!-- 📋 實驗製作步驟 (分階段與步驟) -->
+                        <div class="mb-3 p-3 bg-white rounded border">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-1">
+                                <div class="section-title mb-0">📋 實驗製作步驟 (分階段與步驟)</div>
+                                <div class="d-flex gap-1 flex-wrap">
+                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.8rem;" onclick="copyOriginalStepsToActual()" title="將原始食譜步驟複製過來">⬇️ 帶入原始步驟</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size: 0.8rem;" onclick="syncStepSectionsFromRecipe('actual-recipe-container', 'actual-steps-container')" title="將上方實驗配方區塊名稱帶入作為製作階段">🔗 帶入配方區塊</button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.8rem;" id="btnToggleActualStepsMode" onclick="toggleActualStepsViewMode()">📖 閱讀檢視</button>
+                                </div>
+                            </div>
+                            <div id="actual-steps-edit-wrap">
+                                <div id="actual-steps-container"></div>
+                                <div class="d-flex gap-2 mt-1">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1 fw-bold auth-only" onclick="addStepSection('actual-steps-container', '製作階段', [''], true)">➕ 新增階段（區塊）</button>
+                                </div>
+                            </div>
+                            <div id="actual-steps-view-wrap" style="display: none;"></div>
+                            <textarea class="form-control d-none" id="actual_steps" rows="3"></textarea>
                         </div>
 
                         <div class="row mb-2">
@@ -1349,9 +1358,16 @@
             return sections.filter(s => s.title || s.steps.length > 0);
         }
 
+        let isActualStepsViewMode = false;
+
+        function getHiddenStepsId(containerId) {
+            return containerId === 'actual-steps-container' ? 'actual_steps' : 'target_steps';
+        }
+
         function compileSteps(containerId = 'target-steps-container') {
+            const hiddenId = getHiddenStepsId(containerId);
             const container = document.getElementById(containerId);
-            if (!container) return document.getElementById('target_steps')?.value || '';
+            if (!container) return document.getElementById(hiddenId)?.value || '';
 
             const blocks = [];
             container.querySelectorAll('.step-section').forEach(sec => {
@@ -1370,7 +1386,7 @@
             });
 
             const compiled = blocks.join('\n\n').trim();
-            const hiddenTextarea = document.getElementById('target_steps');
+            const hiddenTextarea = document.getElementById(hiddenId);
             if (hiddenTextarea) hiddenTextarea.value = compiled;
             return compiled;
         }
@@ -1489,6 +1505,7 @@
         function addStepRow(sectionId, text = '', focusNew = false, insertAfterRow = null) {
             const sec = document.getElementById(sectionId);
             if (!sec) return null;
+            const containerId = sec.parentElement?.id || 'target-steps-container';
             const rowsContainer = sec.querySelector('.step-rows-container');
             if (!rowsContainer) return null;
 
@@ -1512,13 +1529,13 @@
                     row.remove();
                     renumberSteps(sectionId);
                 }
-                compileSteps();
+                compileSteps(containerId);
             });
 
             const textarea = row.querySelector('.step-text');
             textarea.addEventListener('input', function () {
                 autoResizeStepTextarea(this);
-                compileSteps();
+                compileSteps(containerId);
             });
 
             textarea.addEventListener('keydown', function (e) {
@@ -1533,7 +1550,7 @@
                         const prevTa = allRows[idx - 1].querySelector('.step-text');
                         row.remove();
                         renumberSteps(sectionId);
-                        compileSteps();
+                        compileSteps(containerId);
                         if (prevTa) {
                             prevTa.focus();
                             prevTa.selectionStart = prevTa.selectionEnd = prevTa.value.length;
@@ -1546,8 +1563,9 @@
             row.addEventListener('dragend', () => {
                 row.classList.remove('dragging');
                 row.removeAttribute('draggable');
-                renumberStepSections();
-                compileSteps();
+                const curContainerId = row.closest('.step-section')?.parentElement?.id || containerId;
+                renumberStepSections(curContainerId);
+                compileSteps(curContainerId);
             });
 
             const handle = row.querySelector('.drag-handle');
@@ -1567,13 +1585,13 @@
             if (focusNew) {
                 setTimeout(() => textarea.focus(), 0);
             }
-            compileSteps();
+            compileSteps(containerId);
             return row;
         }
 
-        function syncStepSectionsFromRecipe() {
-            const recipeContainer = document.getElementById('target-recipe-container');
-            const stepsContainer = document.getElementById('target-steps-container');
+        function syncStepSectionsFromRecipe(recipeContainerId = 'target-recipe-container', stepsContainerId = 'target-steps-container') {
+            const recipeContainer = document.getElementById(recipeContainerId);
+            const stepsContainer = document.getElementById(stepsContainerId);
             if (!recipeContainer || !stepsContainer) return;
 
             const recipeSecNames = [];
@@ -1588,7 +1606,11 @@
                 return alert('上方配方目前尚無食材區塊名稱可帶入。');
             }
 
-            if (isStepsViewMode) toggleStepsViewMode(false);
+            if (stepsContainerId === 'actual-steps-container' && isActualStepsViewMode) {
+                toggleActualStepsViewMode(false);
+            } else if (stepsContainerId === 'target-steps-container' && isStepsViewMode) {
+                toggleStepsViewMode(false);
+            }
 
             const existingStepSecs = [...stepsContainer.querySelectorAll('.step-section')];
             const existingNames = existingStepSecs.map(s => s.querySelector('.step-section-title')?.value?.trim() || '');
@@ -1606,33 +1628,30 @@
                 }
             }
 
-            let addedCount = startIdx;
             for (let i = startIdx; i < recipeSecNames.length; i++) {
                 const rName = recipeSecNames[i];
                 if (!existingNames.includes(rName)) {
-                    addStepSection('target-steps-container', rName, ['']);
+                    addStepSection(stepsContainerId, rName, ['']);
                     existingNames.push(rName);
-                    addedCount++;
                 }
             }
 
             if (!existingNames.includes('入爐烘烤')) {
-                addStepSection('target-steps-container', '入爐烘烤', ['']);
-                addedCount++;
+                addStepSection(stepsContainerId, '入爐烘烤', ['']);
             }
 
-            renumberStepSections('target-steps-container');
-            compileSteps('target-steps-container');
+            renumberStepSections(stepsContainerId);
+            compileSteps(stepsContainerId);
         }
 
-        function renderStepsReadViewHtml(stepsString) {
+        function renderStepsReadViewHtml(stepsString, showHint = true) {
             const sections = parseStepsText(stepsString);
             if (sections.length === 0) {
                 return '<div class="text-muted small p-2 text-center">尚無製作步驟紀錄。</div>';
             }
 
             return `
-                <div class="small text-muted mb-2">💡 點擊各步驟可標記「已完成 ✅」，方便製作過程中核對進度：</div>
+                ${showHint ? '<div class="small text-muted mb-2">💡 點擊各步驟可標記「已完成 ✅」，方便製作過程中核對進度：</div>' : ''}
                 ${sections.map((sec, sIdx) => `
                     <div class="step-view-stage border p-2 mb-2 shadow-sm">
                         <div class="d-flex align-items-center justify-content-between border-bottom pb-1 mb-2">
@@ -1683,6 +1702,34 @@
             }
         }
 
+        function toggleActualStepsViewMode(forceView) {
+            const editWrap = document.getElementById('actual-steps-edit-wrap');
+            const viewWrap = document.getElementById('actual-steps-view-wrap');
+            const btn = document.getElementById('btnToggleActualStepsMode');
+            if (!editWrap || !viewWrap) return;
+
+            isActualStepsViewMode = (typeof forceView === 'boolean') ? forceView : !isActualStepsViewMode;
+
+            if (isActualStepsViewMode) {
+                const compiled = compileSteps('actual-steps-container');
+                viewWrap.innerHTML = renderStepsReadViewHtml(compiled);
+                editWrap.style.display = 'none';
+                viewWrap.style.display = 'block';
+                if (btn) {
+                    btn.innerText = '✏️ 切換編輯模式';
+                    btn.classList.replace('btn-outline-primary', 'btn-primary');
+                }
+            } else {
+                editWrap.style.display = 'block';
+                viewWrap.style.display = 'none';
+                if (btn) {
+                    btn.innerText = '📖 閱讀檢視';
+                    btn.classList.replace('btn-primary', 'btn-outline-primary');
+                }
+                document.querySelectorAll('#actual-steps-container .step-text').forEach(autoResizeStepTextarea);
+            }
+        }
+
         function syncStepsModeForAuth() {
             const isLoggedIn = checkAuth();
             const compiled = document.getElementById('target_steps')?.value || '';
@@ -1693,27 +1740,13 @@
             }
         }
 
-        function updateExperimentStepsView(stepsString) {
-            const card = document.getElementById('experiment-steps-card');
-            const body = document.getElementById('experiment-steps-body');
-            if (!card || !body) return;
-
-            const sections = parseStepsText(stepsString);
-            if (sections.length === 0) {
-                card.style.display = 'none';
-                body.innerHTML = '';
-                return;
-            }
-            card.style.display = 'block';
-            body.innerHTML = renderStepsReadViewHtml(stepsString);
-        }
-
         function parseAndRenderSteps(stepsString, containerId = 'target-steps-container') {
             const container = document.getElementById(containerId);
             if (!container) return;
             container.innerHTML = '';
 
-            const hiddenTextarea = document.getElementById('target_steps');
+            const hiddenId = getHiddenStepsId(containerId);
+            const hiddenTextarea = document.getElementById(hiddenId);
             if (hiddenTextarea) hiddenTextarea.value = stepsString || '';
 
             const sections = parseStepsText(stepsString);
@@ -1726,13 +1759,21 @@
             }
 
             compileSteps(containerId);
-            updateExperimentStepsView(document.getElementById('target_steps')?.value || '');
 
-            if (!checkAuth() && sections.length > 0) {
-                toggleStepsViewMode(true);
-            } else {
-                toggleStepsViewMode(false);
+            if (containerId === 'target-steps-container') {
+                if (!checkAuth() && sections.length > 0) {
+                    toggleStepsViewMode(true);
+                } else {
+                    toggleStepsViewMode(false);
+                }
+            } else if (containerId === 'actual-steps-container') {
+                toggleActualStepsViewMode(false);
             }
+        }
+
+        function copyOriginalStepsToActual() {
+            const targetStepsStr = compileSteps('target-steps-container');
+            parseAndRenderSteps(targetStepsStr, 'actual-steps-container');
         }
 
         // 設定實驗目的快捷鍵
@@ -1763,6 +1804,7 @@
         function copyOriginalToActual() {
             const targetStr = compileRecipe('target-recipe-container', false);
             parseAndRenderRecipe(targetStr, 'actual-recipe-container', true, false);
+            copyOriginalStepsToActual();
             document.getElementById('actual_temp_up').value = document.getElementById('target_temp_up').value;
             document.getElementById('actual_temp_down').value = document.getElementById('target_temp_down').value;
             document.getElementById('actual_time').value = document.getElementById('target_time').value;
@@ -2156,6 +2198,7 @@
             const record = recordId ? dbRecords.find(r => String(r.id) === String(recordId)) : null;
             let currentRecipeName = '';
             let actualRecipeText = '';
+            let actualStepsText = '';
             let defaultPurpose = '';
             let defaultTempUp = '';
             let defaultTempDown = '';
@@ -2164,6 +2207,7 @@
             if (record) {
                 currentRecipeName = record.recipe_name || '';
                 actualRecipeText = record.actual_recipe || '';
+                actualStepsText = record.actual_steps || '';
                 defaultPurpose = record.experiment_purpose || '';
                 defaultTempUp = record.actual_temp_up || '';
                 defaultTempDown = record.actual_temp_down || '';
@@ -2171,6 +2215,7 @@
             } else {
                 currentRecipeName = document.getElementById('recipe_name').value.trim();
                 actualRecipeText = compileRecipe('actual-recipe-container', true);
+                actualStepsText = compileSteps('actual-steps-container');
                 defaultPurpose = document.getElementById('experiment_purpose').value.trim();
                 defaultTempUp = document.getElementById('actual_temp_up').value;
                 defaultTempDown = document.getElementById('actual_temp_down').value;
@@ -2230,8 +2275,8 @@
 
             const targetRecipeStr = compiledLines.join('\n');
             const baseRecipe = dbRecipes.find(r => r.recipe_name === currentRecipeName);
-            const inheritedSteps = (baseRecipe && baseRecipe.target_steps)
-                ? baseRecipe.target_steps
+            const inheritedSteps = actualStepsText || (baseRecipe && baseRecipe.target_steps)
+                ? (actualStepsText || baseRecipe.target_steps)
                 : `## 版本說明\n1. 根據實驗 [${defaultPurpose}] 升格成經典配方版本 (${new Date().toLocaleDateString('zh-TW')})`;
 
             const payload = {
@@ -2275,6 +2320,7 @@
                 document.getElementById('target_temp_down').value = recipe.target_temp_down || '';
                 document.getElementById('target_time').value = recipe.target_time || '';
                 parseAndRenderSteps(recipe.target_steps || '', 'target-steps-container');
+                parseAndRenderSteps(recipe.target_steps || '', 'actual-steps-container');
 
                 // 找出該主品項下的所有歷史紀錄
                 const historyRecords = dbRecords.filter(r => {
@@ -2386,7 +2432,6 @@
             if (saveBtn) saveBtn.innerText = '儲存實驗紀錄';
 
             copyOriginalToActual();
-            updateExperimentStepsView(compileSteps('target-steps-container'));
             document.getElementById('recordForm').scrollIntoView({ behavior: 'smooth' });
         }
 
@@ -2416,9 +2461,11 @@
             document.getElementById('result_notes').value = record.result_notes || '';
 
             parseAndRenderRecipe(record.actual_recipe || '', 'actual-recipe-container', true, false);
+            const baseRecipe = dbRecipes.find(r => r.recipe_name === record.recipe_name);
+            const stepsToLoad = record.actual_steps || (baseRecipe ? baseRecipe.target_steps : '') || compileSteps('target-steps-container');
+            parseAndRenderSteps(stepsToLoad, 'actual-steps-container');
             loadContainerRows(record.containers_json || '');
             lastAutoYield = '';
-            updateExperimentStepsView(compileSteps('target-steps-container'));
 
             const resultDiv = document.getElementById('costResult');
             if (resultDiv) resultDiv.style.display = 'none';
@@ -2506,7 +2553,7 @@
                 recordsDirty = false;
                 renderRecordsAccordionNow();
             } else if (e.target.id === 'tab-experiment-btn') {
-                updateExperimentStepsView(compileSteps('target-steps-container'));
+                document.querySelectorAll('#actual-steps-container .step-text').forEach(autoResizeStepTextarea);
             } else if (e.target.id === 'tab-recipe-btn') {
                 document.querySelectorAll('#target-steps-container .step-text').forEach(autoResizeStepTextarea);
             }
@@ -2553,6 +2600,8 @@
                 const dash = '<span class="text-muted">-</span>';
                 const rowsHtml = group.records.map(r => {
                     const { versionName } = parseRecipeFullName(r.recipe_name);
+                    const matchedRecipe = dbRecipes.find(rec => rec.recipe_name === r.recipe_name) || group.versions[0];
+                    const recordStepsStr = r.actual_steps || (matchedRecipe ? matchedRecipe.target_steps : '') || '';
                     const cl = parseContainersJson(r.containers_json);
                     const containersCell = cl.length
                         ? cl.map(c => `<span class="badge bg-light text-dark border me-1 mb-1">${escHtml(c.name)} ×${escHtml(c.qty)}</span>`).join('')
@@ -2579,11 +2628,15 @@
                     <tr class="record-detail d-none" id="record-detail-${rid}">
                         <td colspan="${isLoggedIn ? 10 : 8}" class="bg-light">
                             <div class="row g-2 small">
-                                <div class="col-md-6">
+                                <div class="col-md-5">
                                     <div class="fw-bold mb-1">🧪 實驗實際克數</div>
                                     ${renderRecipeTableHtml(r.actual_recipe) || '<div class="bg-white border rounded p-2">' + dash + '</div>'}
                                 </div>
-                                ${isLoggedIn ? `<div class="col-md-6">
+                                <div class="col-md-${isLoggedIn ? '4' : '7'}">
+                                    <div class="fw-bold mb-1">📋 製作步驟</div>
+                                    ${recordStepsStr.trim() ? renderStepsReadViewHtml(recordStepsStr, false) : '<div class="bg-white border rounded p-2">' + dash + '</div>'}
+                                </div>
+                                ${isLoggedIn ? `<div class="col-md-3">
                                     <div class="fw-bold mb-1">📝 心得</div>
                                     <div class="bg-white border rounded p-2">${formatText(r.result_notes) || dash}</div>
                                 </div>` : ''}
@@ -2953,6 +3006,7 @@
 
         // 頁面初始化
         parseAndRenderSteps('', 'target-steps-container');
+        parseAndRenderSteps('', 'actual-steps-container');
         updateUIForLoginState();
         loadData();
 
@@ -2967,6 +3021,8 @@
 
                     const actualRecipe = compileRecipe('actual-recipe-container', true);
                     if (!actualRecipe) return alert('請填寫實驗配方內容');
+
+                    const actualSteps = compileSteps('actual-steps-container');
 
                     const btn = document.getElementById('btnSaveRecord');
                     btn.disabled = true;
@@ -2983,6 +3039,7 @@
                         date: dateStr,
                         recipe_name: recipeName,
                         actual_recipe: actualRecipe,
+                        actual_steps: actualSteps,
                         actual_temp_up: document.getElementById('actual_temp_up').value,
                         actual_temp_down: document.getElementById('actual_temp_down').value,
                         actual_time: document.getElementById('actual_time').value,
