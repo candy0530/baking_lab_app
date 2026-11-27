@@ -3,7 +3,15 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#d48a46">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="T³ 烘焙實驗室">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <title>T³ 減法實驗室 - 烘焙紀錄</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
@@ -123,7 +131,9 @@
             border: 1px solid #ced4da;
         }
 
-        body:not(.logged-in) #recipe_name {
+        body:not(.logged-in) #recipe_name,
+        body:not(.logged-in) #recipe_main_name,
+        body:not(.logged-in) #recipe_version_name {
             pointer-events: auto !important;
             background-color: #fff !important;
         }
@@ -138,9 +148,11 @@
             height: 100%;
             font-size: 1.1rem;
         }
+
         .drag-handle:active {
             cursor: grabbing;
         }
+
         .recipe-row.dragging,
         .step-row.dragging {
             opacity: 0.5;
@@ -148,6 +160,7 @@
             border: 1px dashed #ced4da;
             border-radius: 4px;
         }
+
         body:not(.logged-in) .drag-handle {
             pointer-events: none;
             opacity: 0.3;
@@ -157,6 +170,7 @@
         .step-section {
             border-left: 4px solid #0d6efd !important;
         }
+
         .step-num-badge {
             min-width: 26px;
             height: 26px;
@@ -171,32 +185,39 @@
             flex-shrink: 0;
             user-select: none;
         }
+
         .step-text {
             font-size: 0.9rem;
             line-height: 1.45;
             resize: none;
             overflow-y: hidden;
         }
+
         .step-view-stage {
             border-left: 4px solid #0d6efd;
             background-color: #fff;
             border-radius: 8px;
         }
+
         .step-check-item {
             cursor: pointer;
             transition: background-color 0.15s ease;
             border-radius: 6px;
         }
+
         .step-check-item:hover {
             background-color: #f8f9fa;
         }
+
         .step-check-item.step-done {
             background-color: #f1f8f5;
         }
+
         .step-check-item.step-done .step-view-text {
             text-decoration: line-through;
             color: #6c757d;
         }
+
         .step-check-item.step-done .step-num-badge {
             background-color: #198754;
             color: #fff;
@@ -227,12 +248,16 @@
     </div>
 
     <div class="container py-4 max-w-md" id="main-app">
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
             <h2 class="mb-0" style="color: #6c757d;">🧑‍🔬 T³ 減法實驗室</h2>
-            <div>
-                <button class="btn btn-sm btn-outline-primary me-2 auth-only" onclick="openContainerModal()">🥣 容器管理</button>
-                <button class="btn btn-sm btn-outline-primary me-2 auth-only" onclick="openOrderModal()">📦 訂單試算</button>
-                <button class="btn btn-sm btn-outline-primary me-2 auth-only" onclick="openPurchaseModal()">🛋️ 購買紀錄</button>
+            <div class="d-flex flex-wrap align-items-center gap-1">
+                <button class="btn btn-sm btn-outline-secondary" id="btn-wake-lock" type="button"
+                    onclick="toggleWakeLock()" title="開啟後手機螢幕將保持長亮不休眠">🌙 螢幕長亮: 關</button>
+                <button class="btn btn-sm btn-outline-success" id="btn-install-pwa" type="button"
+                    onclick="handleInstallPwa()" title="將此網頁安裝至手機桌面，像 App 一樣使用">📲 安裝 App</button>
+                <button class="btn btn-sm btn-outline-primary auth-only" onclick="openContainerModal()">🥣 容器管理</button>
+                <button class="btn btn-sm btn-outline-primary auth-only" onclick="openOrderModal()">📦 訂單試算</button>
+                <button class="btn btn-sm btn-outline-primary auth-only" onclick="openPurchaseModal()">🛋️ 購買紀錄</button>
                 <button class="btn btn-sm btn-outline-primary" id="btn-show-login" onclick="showLoginModal()">🔑
                     登入</button>
                 <button class="btn btn-sm btn-outline-secondary" id="btn-logout" onclick="handleLogout()"
@@ -274,113 +299,150 @@
         <!-- 分頁導覽：點到哪一頁才載入哪一頁 -->
         <ul class="nav nav-pills nav-fill mb-3 mt-3 bg-white rounded shadow-sm p-1" id="mainTabs" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="tab-recipe-btn" data-bs-toggle="pill" data-bs-target="#tab-recipe" type="button" role="tab">📝 經典食譜管理</button>
+                <button class="nav-link active" id="tab-recipe-btn" data-bs-toggle="pill" data-bs-target="#tab-recipe"
+                    type="button" role="tab">📝 經典食譜管理</button>
             </li>
             <li class="nav-item auth-only" role="presentation">
-                <button class="nav-link" id="tab-records-btn" data-bs-toggle="pill" data-bs-target="#tab-records" type="button" role="tab">🗂️ 實驗紀錄總覽庫</button>
+                <button class="nav-link" id="tab-records-btn" data-bs-toggle="pill" data-bs-target="#tab-records"
+                    type="button" role="tab">🗂️ 實驗紀錄總覽庫</button>
             </li>
             <li class="nav-item auth-only" role="presentation">
-                <button class="nav-link" id="tab-experiment-btn" data-bs-toggle="pill" data-bs-target="#tab-experiment" type="button" role="tab">🧪 實驗紀錄</button>
+                <button class="nav-link" id="tab-experiment-btn" data-bs-toggle="pill" data-bs-target="#tab-experiment"
+                    type="button" role="tab">🧪 實驗紀錄</button>
             </li>
         </ul>
 
         <div class="tab-content">
-        <div class="tab-pane fade" id="tab-records" role="tabpanel">
-            <div id="recordsContainer" class="accordion mb-4"></div>
-        </div>
-
-        <!-- 經典原始食譜管理 -->
-        <div class="tab-pane fade show active" id="tab-recipe" role="tabpanel">
-        <div class="card mb-4 border shadow-sm" id="admin-recipe-section">
-            <div class="card-header bg-white py-3 border-bottom-0 d-flex justify-content-between align-items-center">
-                <h5 class="card-title mb-0 text-primary fw-bold">📝 經典原始食譜管理 (Master Recipe)</h5>
-                <button class="btn btn-sm btn-outline-success auth-only" type="button" onclick="showMainTab('tab-experiment-btn')">🧪 前往實驗紀錄</button>
+            <div class="tab-pane fade" id="tab-records" role="tabpanel">
+                <div id="recordsContainer" class="accordion mb-4"></div>
             </div>
 
-            <div id="masterRecipeBody">
-                <div class="card-body pt-0">
-                    <div class="mb-4 position-relative">
-                        <div class="row g-2">
-                            <div class="col-md-6">
-                                <label class="form-label text-muted small mb-1 fw-bold">主品項名稱 (搜尋或建立，如 芋頭酥)</label>
-                                <input type="text" class="form-control" id="recipe_main_name" placeholder="例如: 芋頭酥" autocomplete="off" oninput="updateCombinedRecipeName()">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label text-muted small mb-1 fw-bold">版本名稱 (如 經典原味, 減糖30%, 芝麻酥)</label>
-                                <div class="input-group">
-                                    <input type="text" class="form-control" id="recipe_version_name" placeholder="例如: 經典原味" autocomplete="off" oninput="updateCombinedRecipeName()">
-                                    <button type="button" class="btn btn-outline-danger" onclick="clearAllRecipeFields()" title="清除所有欄位">🗑️ 清除</button>
-                                </div>
-                            </div>
-                        </div>
-                        <input type="hidden" id="recipe_name">
-                        <div id="autocomplete-results" class="list-group position-absolute w-100 autocomplete-list" style="display: none; z-index: 1050;"></div>
+            <!-- 經典原始食譜管理 -->
+            <div class="tab-pane fade show active" id="tab-recipe" role="tabpanel">
+                <div class="card mb-4 border shadow-sm" id="admin-recipe-section">
+                    <div
+                        class="card-header bg-white py-3 border-bottom-0 d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0 text-primary fw-bold">📝 經典原始食譜管理 (Master Recipe)</h5>
+                        <button class="btn btn-sm btn-outline-success auth-only" type="button"
+                            onclick="showMainTab('tab-experiment-btn')">🧪 前往實驗紀錄</button>
                     </div>
 
-                    <div class="mb-3 p-3 bg-light rounded border">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <div class="section-title mb-0">🍞 經典配方成分與比例 (Baker's %)</div>
-                            <div>
-                                <button type="button" class="btn btn-sm btn-outline-info py-0 px-2 auth-only me-1" style="font-size: 0.8rem;" onclick="openRemainingScaleModal('target-recipe-container')">⚖️ 剩餘食材回推</button>
+                    <div id="masterRecipeBody">
+                        <div class="card-body pt-0">
+                            <div class="mb-4 position-relative">
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <label class="form-label text-muted small mb-1 fw-bold">主品項名稱 (搜尋或建立，如
+                                            芋頭酥)</label>
+                                        <div class="input-group">
+                                            <input type="text" class="form-control" id="recipe_main_name"
+                                                placeholder="點擊或輸入搜尋食譜，例如: 芋頭酥" autocomplete="off"
+                                                oninput="updateCombinedRecipeName()">
+                                            <button type="button" class="btn btn-outline-secondary"
+                                                id="btn-browse-recipes" onclick="toggleBrowseAllRecipes()"
+                                                title="瀏覽全部食譜">🔍 全部</button>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label text-muted small mb-1 fw-bold">版本名稱 (如 經典原味, 減糖30%,
+                                            芝麻酥)</label>
+                                        <div class="input-group">
+                                            <input type="text" class="form-control" id="recipe_version_name"
+                                                placeholder="例如: 經典原味" autocomplete="off"
+                                                oninput="updateCombinedRecipeName()">
+                                            <button type="button" class="btn btn-outline-danger"
+                                                onclick="clearAllRecipeFields()" title="清除所有欄位">🗑️ 清除</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <input type="hidden" id="recipe_name">
+                                <div id="autocomplete-results"
+                                    class="list-group position-absolute w-100 autocomplete-list"
+                                    style="display: none; z-index: 1050;"></div>
                             </div>
-                        </div>
-                        <div id="target-recipe-container"></div>
-                        <div class="d-flex gap-2 mt-1 mb-3">
-                            <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1 fw-bold auth-only" onclick="addRecipeSection('target-recipe-container', false, true, '主麵團')">➕ 新增食材區塊</button>
-                            <button type="button" class="btn btn-sm btn-outline-primary flex-grow-1 fw-bold auth-only" onclick="addRecipeSection('target-recipe-container', false, true, '📦 包材')">📦 新增包材區塊</button>
-                        </div>
 
-                        <div class="mb-3 p-3 bg-white rounded border">
-                            <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-1">
-                                <div class="section-title mb-0">📋 製作步驟 (分階段與步驟)</div>
-                                <div class="d-flex gap-1">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 auth-only" style="font-size: 0.8rem;" onclick="syncStepSectionsFromRecipe()" title="將上方配方區塊名稱帶入作為製作階段">🔗 帶入配方區塊</button>
-                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.8rem;" id="btnToggleStepsMode" onclick="toggleStepsViewMode()">📖 閱讀檢視</button>
+                            <div class="mb-3 p-3 bg-light rounded border">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <div class="section-title mb-0">🍞 經典配方成分與比例 (Baker's %)</div>
+                                    <div>
+                                        <button type="button"
+                                            class="btn btn-sm btn-outline-info py-0 px-2 auth-only me-1"
+                                            style="font-size: 0.8rem;"
+                                            onclick="openRemainingScaleModal('target-recipe-container')">⚖️
+                                            剩餘食材回推</button>
+                                    </div>
                                 </div>
-                            </div>
-                            <div id="target-steps-edit-wrap">
-                                <div id="target-steps-container"></div>
-                                <div class="d-flex gap-2 mt-1">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1 fw-bold auth-only" onclick="addStepSection('target-steps-container', '製作階段', [''], true)">➕ 新增階段（區塊）</button>
+                                <div id="target-recipe-container"></div>
+                                <div class="d-flex gap-2 mt-1 mb-3">
+                                    <button type="button"
+                                        class="btn btn-sm btn-outline-secondary flex-grow-1 fw-bold auth-only"
+                                        onclick="addRecipeSection('target-recipe-container', false, true, '主麵團')">➕
+                                        新增食材區塊</button>
+                                    <button type="button"
+                                        class="btn btn-sm btn-outline-primary flex-grow-1 fw-bold auth-only"
+                                        onclick="addRecipeSection('target-recipe-container', false, true, '📦 包材')">📦
+                                        新增包材區塊</button>
                                 </div>
-                            </div>
-                            <div id="target-steps-view-wrap" style="display: none;"></div>
-                            <textarea class="form-control d-none" id="target_steps" rows="3"></textarea>
-                        </div>
 
-                        <div class="row mb-2">
-                            <div class="col-4">
-                                <label class="form-label text-muted small mb-1">預設上火</label>
-                                <div class="input-group input-group-sm">
-                                    <input type="text" class="form-control" id="target_temp_up">
-                                    <span class="input-group-text"><sup>o</sup>C</span>
+                                <div class="mb-3 p-3 bg-white rounded border">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-1">
+                                        <div class="section-title mb-0">📋 製作步驟 (分階段與步驟)</div>
+                                        <div class="d-flex gap-1">
+                                            <button type="button"
+                                                class="btn btn-sm btn-outline-secondary py-0 px-2 auth-only"
+                                                style="font-size: 0.8rem;" onclick="syncStepSectionsFromRecipe()"
+                                                title="將上方配方區塊名稱帶入作為製作階段">🔗 帶入配方區塊</button>
+                                            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
+                                                style="font-size: 0.8rem;" id="btnToggleStepsMode"
+                                                onclick="toggleStepsViewMode()">📖 閱讀檢視</button>
+                                        </div>
+                                    </div>
+                                    <div id="target-steps-edit-wrap">
+                                        <div id="target-steps-container"></div>
+                                        <div class="d-flex gap-2 mt-1">
+                                            <button type="button"
+                                                class="btn btn-sm btn-outline-secondary flex-grow-1 fw-bold auth-only"
+                                                onclick="addStepSection('target-steps-container', '製作階段', [''], true)">➕
+                                                新增階段（區塊）</button>
+                                        </div>
+                                    </div>
+                                    <div id="target-steps-view-wrap" style="display: none;"></div>
+                                    <textarea class="form-control d-none" id="target_steps" rows="3"></textarea>
                                 </div>
-                            </div>
-                            <div class="col-4">
-                                <label class="form-label text-muted small mb-1">預設下火</label>
-                                <div class="input-group input-group-sm">
-                                    <input type="text" class="form-control" id="target_temp_down">
-                                    <span class="input-group-text"><sup>o</sup>C</span>
+
+                                <div class="row mb-2">
+                                    <div class="col-4">
+                                        <label class="form-label text-muted small mb-1">預設上火</label>
+                                        <div class="input-group input-group-sm">
+                                            <input type="text" class="form-control" id="target_temp_up">
+                                            <span class="input-group-text"><sup>o</sup>C</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-4">
+                                        <label class="form-label text-muted small mb-1">預設下火</label>
+                                        <div class="input-group input-group-sm">
+                                            <input type="text" class="form-control" id="target_temp_down">
+                                            <span class="input-group-text"><sup>o</sup>C</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-4">
+                                        <label class="form-label text-muted small mb-1">預設時間</label>
+                                        <div class="input-group input-group-sm">
+                                            <input type="text" class="form-control" id="target_time">
+                                            <span class="input-group-text">分鐘</span>
+                                        </div>
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="col-4">
-                                <label class="form-label text-muted small mb-1">預設時間</label>
-                                <div class="input-group input-group-sm">
-                                    <input type="text" class="form-control" id="target_time">
-                                    <span class="input-group-text">分鐘</span>
-                                </div>
+                                <button type="button" class="btn btn-dark btn-sm w-100 auth-only"
+                                    onclick="saveOriginalRecipe()" id="btnSaveRecipe">💾 建立/更新原始配方至資料庫</button>
                             </div>
                         </div>
-                        <button type="button" class="btn btn-dark btn-sm w-100 auth-only" onclick="saveOriginalRecipe()"
-                            id="btnSaveRecipe">💾 建立/更新原始配方至資料庫</button>
                     </div>
                 </div>
             </div>
-        </div>
-        </div>
 
-        <!-- 實驗紀錄 -->
-        <div class="tab-pane fade" id="tab-experiment" role="tabpanel">
+            <!-- 實驗紀錄 -->
+            <div class="tab-pane fade" id="tab-experiment" role="tabpanel">
                 <div class="text-muted small mb-2">💡 從「實驗紀錄總覽庫」點選一筆紀錄，或在「經典食譜管理」選擇配方後，即可在此新增 / 編輯實驗。</div>
                 <div id="record-selection-area" class="mb-4 p-3 border rounded shadow-sm auth-only"
                     style="display: none; background-color: #e9ecef;">
@@ -407,15 +469,24 @@
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <div class="text-muted small fw-bold">實驗配方明細 (實際秤重克數)</div>
                             <div>
-                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 me-1" style="font-size: 0.8rem;" onclick="openBaselineCompareModal()">👁️ 對照原始基準比例</button>
-                                <button type="button" class="btn btn-sm btn-outline-info py-0 px-2 me-1" style="font-size: 0.8rem;" onclick="openRemainingScaleModal('actual-recipe-container')">⚖️ 剩餘食材回推</button>
-                                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.8rem;" onclick="copyOriginalToActual()">⬇️ 帶入原始配方</button>
+                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 me-1"
+                                    style="font-size: 0.8rem;" onclick="openBaselineCompareModal()">👁️
+                                    對照原始基準比例</button>
+                                <button type="button" class="btn btn-sm btn-outline-info py-0 px-2 me-1"
+                                    style="font-size: 0.8rem;"
+                                    onclick="openRemainingScaleModal('actual-recipe-container')">⚖️ 剩餘食材回推</button>
+                                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
+                                    style="font-size: 0.8rem;" onclick="copyOriginalToActual()">⬇️ 帶入原始配方</button>
                             </div>
                         </div>
                         <div id="actual-recipe-container"></div>
                         <div class="d-flex gap-2 mt-1 mb-3">
-                            <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1 fw-bold auth-only" onclick="addRecipeSection('actual-recipe-container', true, false, '主麵團')">➕ 新增食材區塊</button>
-                            <button type="button" class="btn btn-sm btn-outline-primary flex-grow-1 fw-bold auth-only" onclick="addRecipeSection('actual-recipe-container', true, false, '📦 包材')">📦 新增包材區塊</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1 fw-bold auth-only"
+                                onclick="addRecipeSection('actual-recipe-container', true, false, '主麵團')">➕
+                                新增食材區塊</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary flex-grow-1 fw-bold auth-only"
+                                onclick="addRecipeSection('actual-recipe-container', true, false, '📦 包材')">📦
+                                新增包材區塊</button>
                         </div>
 
                         <!-- 📋 實驗製作步驟 (分階段與步驟) -->
@@ -423,15 +494,25 @@
                             <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-1">
                                 <div class="section-title mb-0">📋 實驗製作步驟 (分階段與步驟)</div>
                                 <div class="d-flex gap-1 flex-wrap">
-                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.8rem;" onclick="copyOriginalStepsToActual()" title="將原始食譜步驟複製過來">⬇️ 帶入原始步驟</button>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size: 0.8rem;" onclick="syncStepSectionsFromRecipe('actual-recipe-container', 'actual-steps-container')" title="將上方實驗配方區塊名稱帶入作為製作階段">🔗 帶入配方區塊</button>
-                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.8rem;" id="btnToggleActualStepsMode" onclick="toggleActualStepsViewMode()">📖 閱讀檢視</button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
+                                        style="font-size: 0.8rem;" onclick="copyOriginalStepsToActual()"
+                                        title="將原始食譜步驟複製過來">⬇️ 帶入原始步驟</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2"
+                                        style="font-size: 0.8rem;"
+                                        onclick="syncStepSectionsFromRecipe('actual-recipe-container', 'actual-steps-container')"
+                                        title="將上方實驗配方區塊名稱帶入作為製作階段">🔗 帶入配方區塊</button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
+                                        style="font-size: 0.8rem;" id="btnToggleActualStepsMode"
+                                        onclick="toggleActualStepsViewMode()">📖 閱讀檢視</button>
                                 </div>
                             </div>
                             <div id="actual-steps-edit-wrap">
                                 <div id="actual-steps-container"></div>
                                 <div class="d-flex gap-2 mt-1">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1 fw-bold auth-only" onclick="addStepSection('actual-steps-container', '製作階段', [''], true)">➕ 新增階段（區塊）</button>
+                                    <button type="button"
+                                        class="btn btn-sm btn-outline-secondary flex-grow-1 fw-bold auth-only"
+                                        onclick="addStepSection('actual-steps-container', '製作階段', [''], true)">➕
+                                        新增階段（區塊）</button>
                                 </div>
                             </div>
                             <div id="actual-steps-view-wrap" style="display: none;"></div>
@@ -466,13 +547,16 @@
                         <div class="mb-3 p-2 bg-white rounded border">
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <span class="text-muted small fw-bold">🥣 使用容器 (可多選 / 自訂 / 不使用)</span>
-                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size: 0.8rem;" onclick="openContainerModal()">管理容器庫</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2"
+                                    style="font-size: 0.8rem;" onclick="openContainerModal()">管理容器庫</button>
                             </div>
                             <div id="container-rows"></div>
                             <div class="text-muted small" id="container-empty-hint">目前未使用容器（直接秤重製作）。</div>
                             <div class="d-flex gap-2 mt-2">
-                                <button type="button" class="btn btn-sm btn-outline-primary flex-grow-1" onclick="addContainerRow()">➕ 新增容器</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1" onclick="addContainerRow({ custom: true })">✏️ 自訂容器</button>
+                                <button type="button" class="btn btn-sm btn-outline-primary flex-grow-1"
+                                    onclick="addContainerRow()">➕ 新增容器</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1"
+                                    onclick="addContainerRow({ custom: true })">✏️ 自訂容器</button>
                             </div>
                             <div id="container-summary" class="mt-2" style="display:none;"></div>
                         </div>
@@ -499,204 +583,230 @@
                             onclick="calculateCost(this)">💰 計算食材成本</button>
                         <div id="costResult" class="mt-2" style="display:none;"></div>
                         <div class="d-flex gap-2 mt-3">
-                            <button type="submit" class="btn btn-success flex-grow-1 auth-only" id="btnSaveRecord">儲存實驗紀錄</button>
-                            <button type="button" class="btn btn-warning auth-only" onclick="promoteRecordToRecipeVersion()" title="將本次實驗結果另存為經典配方新版本">🌟 升格為經典配方版本</button>
+                            <button type="submit" class="btn btn-success flex-grow-1 auth-only"
+                                id="btnSaveRecord">儲存實驗紀錄</button>
+                            <button type="button" class="btn btn-warning auth-only"
+                                onclick="promoteRecordToRecipeVersion()" title="將本次實驗結果另存為經典配方新版本">🌟 升格為經典配方版本</button>
                         </div>
                     </div>
                 </form>
-        </div>
+            </div>
         </div>
     </div>
 
 
-        <!-- 購買紀錄 Modal 對話框 -->
-        <div class="modal fade auth-only" id="purchaseModal" tabindex="-1" aria-labelledby="purchaseModalLabel" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-scrollable modal-lg">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title" id="purchaseModalLabel">🛋️ 購買紀錄管理</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <div class="modal-body" id="purchaseModalBody">
-                        <div class="card mb-3 border">
-                            <div class="card-body">
-                                <h6 class="card-title mb-3" id="purchase-form-title">➕ 新增購買紀錄</h6>
-                                <div class="row g-2 mb-2">
-                                    <div class="col-6">
-                                        <label class="form-label text-muted small mb-1">品項</label>
-                                        <input type="text" list="ingredient-list" class="form-control" id="pur_ingredient"
-                                            placeholder="選擇食材">
-                                    </div>
-                                    <div class="col-6">
-                                        <label class="form-label text-muted small mb-1">品牌</label>
-                                        <input type="text" list="brand-list" class="form-control" id="pur_brand" placeholder="選擇品牌">
+    <!-- 購買紀錄 Modal 對話框 -->
+    <div class="modal fade auth-only" id="purchaseModal" tabindex="-1" aria-labelledby="purchaseModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="purchaseModalLabel">🛋️ 購買紀錄管理</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="purchaseModalBody">
+                    <div class="card mb-3 border">
+                        <div class="card-body">
+                            <h6 class="card-title mb-3" id="purchase-form-title">➕ 新增購買紀錄</h6>
+                            <div class="row g-2 mb-2">
+                                <div class="col-6">
+                                    <label class="form-label text-muted small mb-1">品項</label>
+                                    <input type="text" list="ingredient-list" class="form-control" id="pur_ingredient"
+                                        placeholder="選擇食材">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label text-muted small mb-1">品牌</label>
+                                    <input type="text" list="brand-list" class="form-control" id="pur_brand"
+                                        placeholder="選擇品牌">
+                                </div>
+                            </div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-4">
+                                    <label class="form-label text-muted small mb-1">數量 / 重量</label>
+                                    <div class="input-group">
+                                        <input type="number" step="1" class="form-control" id="pur_weight"
+                                            placeholder="0">
+                                        <input type="text" class="form-control px-1 text-center" id="pur_unit"
+                                            placeholder="單位" style="max-width: 60px;" value="g" list="unit-list">
                                     </div>
                                 </div>
-                                <div class="row g-2 mb-2">
-                                    <div class="col-4">
-                                        <label class="form-label text-muted small mb-1">數量 / 重量</label>
+                                <div class="col-4">
+                                    <label class="form-label text-muted small mb-1">價錢</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">$</span>
+                                        <input type="number" step="1" class="form-control" id="pur_price"
+                                            placeholder="0">
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label text-muted small mb-1">購入方式</label>
+                                    <input type="text" list="store-list" class="form-control" id="pur_store"
+                                        placeholder="選擇通購處">
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-dark btn-sm w-100 mt-1" onclick="savePurchase()"
+                                id="btnSavePurchase">💾 儲存購買紀錄</button>
+                        </div>
+                    </div>
+                    <h6 class="text-secondary mb-2">📜 歷史購買紀錄列表</h6>
+                    <div id="purchaseContainer"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">關閉</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 剩餘食材回推 Modal 對話框 -->
+    <div class="modal fade auth-only" id="remainingScaleModal" tabindex="-1" aria-labelledby="remainingScaleModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title text-info" id="remainingScaleModalLabel">⚖️ 剩餘食材回推計算機</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info py-2 small mb-3">
+                        💡 請填寫現有「剩餘食材克數」，系統將自動分析<strong>瓶頸食材</strong>並回推最高可製作的批次比例與成品數量。
+                    </div>
+                    <div class="mb-3 row g-2 align-items-center bg-white p-2 border rounded">
+                        <div class="col-6">
+                            <label class="form-label text-muted small mb-1 fw-bold">原始配方預估產出數量</label>
+                            <input type="number" step="0.1" class="form-control form-control-sm" id="rem_base_yield"
+                                placeholder="例如: 10" value="10" oninput="calculateRemainingScale()">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label text-muted small mb-1 fw-bold">單位名稱</label>
+                            <input type="text" class="form-control form-control-sm" id="rem_yield_unit"
+                                placeholder="顆 / 份 / 模" value="份" oninput="calculateRemainingScale()">
+                        </div>
+                    </div>
+                    <h6 class="text-secondary mb-2 border-bottom pb-1">📋 食材庫存剩餘量輸入 (g)</h6>
+                    <div id="remainingScaleInputContainer" class="mb-3"></div>
+
+                    <div id="remainingScaleResultArea" style="display:none;"
+                        class="p-3 border rounded bg-white shadow-sm mt-3">
+                        <!-- 計算結果動態渲染於此 -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-info text-white btn-sm" id="btnApplyRemainingScale"
+                        onclick="applyRemainingScaleToRecipe()" style="display:none;">一鍵套用至配方</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">關閉</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 訂單需求與多區塊材料反推 Modal 對話框 -->
+    <div class="modal fade auth-only" id="orderCalculatorModal" tabindex="-1"
+        aria-labelledby="orderCalculatorModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable modal-xl">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title text-success" id="orderCalculatorModalLabel">📦 訂單需求與多區塊材料反推計算機</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="card mb-3 border">
+                        <div class="card-body">
+                            <h6 class="card-title mb-2 text-primary fw-bold" id="order-form-title">📝 設定訂單與區塊需求數量</h6>
+                            <div class="row g-2 mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label text-muted small mb-1 fw-bold">選擇標的配方</label>
+                                    <select class="form-select form-select-sm" id="order_recipe_select"
+                                        onchange="onOrderRecipeSelectChange()">
+                                        <option value="">-- 請選擇配方 --</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label text-muted small mb-1 fw-bold">訂單名稱 / 客戶名稱</label>
+                                    <input type="text" class="form-control form-control-sm" id="order_name_input"
+                                        placeholder="例如: 2026/09 中秋月餅訂單 (張小姐)">
+                                </div>
+                            </div>
+
+                            <!-- 🎯 訂單目標數量設定卡片 (純「總共要做幾顆」) -->
+                            <div class="p-3 mb-3 bg-white border rounded shadow-sm">
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-md-8">
+                                        <label class="form-label text-success small mb-1 fw-bold fs-6">🎯
+                                            訂單總共要做幾顆（份）</label>
                                         <div class="input-group">
-                                            <input type="number" step="1" class="form-control" id="pur_weight" placeholder="0">
-                                            <input type="text" class="form-control px-1 text-center" id="pur_unit" placeholder="單位" style="max-width: 60px;" value="g" list="unit-list">
+                                            <input type="number" step="1"
+                                                class="form-control form-control-lg fw-bold border-success text-success"
+                                                id="order_target_count" placeholder="請輸入訂單總數量 (例如 100)" value="10"
+                                                oninput="calculateOrderMaterials()">
+                                            <input type="text"
+                                                class="form-control form-control-lg border-success fw-bold text-success"
+                                                id="order_unit_name" placeholder="單位" value="顆" style="max-width:90px;"
+                                                oninput="onOrderUnitNameChange()">
                                         </div>
                                     </div>
-                                    <div class="col-4">
-                                        <label class="form-label text-muted small mb-1">價錢</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text">$</span>
-                                            <input type="number" step="1" class="form-control" id="pur_price" placeholder="0">
-                                        </div>
-                                    </div>
-                                    <div class="col-4">
-                                        <label class="form-label text-muted small mb-1">購入方式</label>
-                                        <input type="text" list="store-list" class="form-control" id="pur_store"
-                                            placeholder="選擇通購處">
+                                    <div class="col-md-4 text-muted small">
+                                        💡 設定總顆數與下方各區塊「一顆多少克 (g/顆)」，即可反推全案材料用量。
                                     </div>
                                 </div>
-                                <button type="button" class="btn btn-dark btn-sm w-100 mt-1" onclick="savePurchase()"
-                                    id="btnSavePurchase">💾 儲存購買紀錄</button>
+                            </div>
+
+                            <div class="mb-3 p-3 bg-light rounded border">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="fw-bold text-dark small">🧩 各區塊「一顆（份）多少克」設定</span>
+                                </div>
+                                <div id="orderSectionsList">
+                                    <div class="text-muted small">請先選擇標的配方。</div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label text-muted small mb-1">訂單備註 (選填)</label>
+                                <input type="text" class="form-control form-control-sm" id="order_note_input"
+                                    placeholder="例如: 預計9/20交貨，派皮需多做10%損耗">
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center">
+                                <button type="button" class="btn btn-success btn-sm px-3" onclick="saveOrderToCloud()"
+                                    id="btnSaveOrder">💾 儲存訂單至雲端 Orders Sheet</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm"
+                                    onclick="clearOrderForm()">🔄 清空訂單表單</button>
                             </div>
                         </div>
-                        <h6 class="text-secondary mb-2">📜 歷史購買紀錄列表</h6>
-                        <div id="purchaseContainer"></div>
                     </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">關閉</button>
+
+                    <div id="orderMaterialSummaryArea" class="mb-4" style="display:none;">
+                        <!-- 總材料反推彙整表渲染於此 -->
                     </div>
+
+                    <h6 class="text-secondary mb-2 border-bottom pb-1">📜 雲端歷史訂單紀錄 (`Orders` Sheet)</h6>
+                    <div id="cloudOrdersList"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">關閉</button>
                 </div>
             </div>
         </div>
+    </div>
 
-        <!-- 剩餘食材回推 Modal 對話框 -->
-        <div class="modal fade auth-only" id="remainingScaleModal" tabindex="-1" aria-labelledby="remainingScaleModalLabel" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-scrollable modal-lg">
-                <div class="modal-content">
-                    <div class="modal-header bg-light">
-                        <h5 class="modal-title text-info" id="remainingScaleModalLabel">⚖️ 剩餘食材回推計算機</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div class="alert alert-info py-2 small mb-3">
-                            💡 請填寫現有「剩餘食材克數」，系統將自動分析<strong>瓶頸食材</strong>並回推最高可製作的批次比例與成品數量。
-                        </div>
-                        <div class="mb-3 row g-2 align-items-center bg-white p-2 border rounded">
-                            <div class="col-6">
-                                <label class="form-label text-muted small mb-1 fw-bold">原始配方預估產出數量</label>
-                                <input type="number" step="0.1" class="form-control form-control-sm" id="rem_base_yield" placeholder="例如: 10" value="10" oninput="calculateRemainingScale()">
-                            </div>
-                            <div class="col-6">
-                                <label class="form-label text-muted small mb-1 fw-bold">單位名稱</label>
-                                <input type="text" class="form-control form-control-sm" id="rem_yield_unit" placeholder="顆 / 份 / 模" value="份" oninput="calculateRemainingScale()">
-                            </div>
-                        </div>
-                        <h6 class="text-secondary mb-2 border-bottom pb-1">📋 食材庫存剩餘量輸入 (g)</h6>
-                        <div id="remainingScaleInputContainer" class="mb-3"></div>
-
-                        <div id="remainingScaleResultArea" style="display:none;" class="p-3 border rounded bg-white shadow-sm mt-3">
-                            <!-- 計算結果動態渲染於此 -->
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-info text-white btn-sm" id="btnApplyRemainingScale" onclick="applyRemainingScaleToRecipe()" style="display:none;">一鍵套用至配方</button>
-                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">關閉</button>
-                    </div>
+    <!-- 👁️ 對照原始基準配方 Modal 對話框 -->
+    <div class="modal fade" id="baselineCompareModal" tabindex="-1" aria-labelledby="baselineCompareModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title text-primary" id="baselineCompareModalLabel">👁️ 本次實驗 vs 原始基準配方對照表</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-3" id="baselineCompareModalBody">
+                    <!-- 動態對照表格渲染於此 -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">關閉</button>
                 </div>
             </div>
         </div>
-
-        <!-- 訂單需求與多區塊材料反推 Modal 對話框 -->
-        <div class="modal fade auth-only" id="orderCalculatorModal" tabindex="-1" aria-labelledby="orderCalculatorModalLabel" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-scrollable modal-xl">
-                <div class="modal-content">
-                    <div class="modal-header bg-light">
-                        <h5 class="modal-title text-success" id="orderCalculatorModalLabel">📦 訂單需求與多區塊材料反推計算機</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div class="card mb-3 border">
-                            <div class="card-body">
-                                <h6 class="card-title mb-2 text-primary fw-bold" id="order-form-title">📝 設定訂單與區塊需求數量</h6>
-                                <div class="row g-2 mb-3">
-                                    <div class="col-md-6">
-                                        <label class="form-label text-muted small mb-1 fw-bold">選擇標的配方</label>
-                                        <select class="form-select form-select-sm" id="order_recipe_select" onchange="onOrderRecipeSelectChange()">
-                                            <option value="">-- 請選擇配方 --</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label text-muted small mb-1 fw-bold">訂單名稱 / 客戶名稱</label>
-                                        <input type="text" class="form-control form-control-sm" id="order_name_input" placeholder="例如: 2026/09 中秋月餅訂單 (張小姐)">
-                                    </div>
-                                </div>
-
-                                <!-- 🎯 訂單目標數量設定卡片 (純「總共要做幾顆」) -->
-                                <div class="p-3 mb-3 bg-white border rounded shadow-sm">
-                                    <div class="row g-2 align-items-center">
-                                        <div class="col-md-8">
-                                            <label class="form-label text-success small mb-1 fw-bold fs-6">🎯 訂單總共要做幾顆（份）</label>
-                                            <div class="input-group">
-                                                <input type="number" step="1" class="form-control form-control-lg fw-bold border-success text-success" id="order_target_count" placeholder="請輸入訂單總數量 (例如 100)" value="10" oninput="calculateOrderMaterials()">
-                                                <input type="text" class="form-control form-control-lg border-success fw-bold text-success" id="order_unit_name" placeholder="單位" value="顆" style="max-width:90px;" oninput="onOrderUnitNameChange()">
-                                            </div>
-                                        </div>
-                                        <div class="col-md-4 text-muted small">
-                                            💡 設定總顆數與下方各區塊「一顆多少克 (g/顆)」，即可反推全案材料用量。
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="mb-3 p-3 bg-light rounded border">
-                                    <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <span class="fw-bold text-dark small">🧩 各區塊「一顆（份）多少克」設定</span>
-                                    </div>
-                                    <div id="orderSectionsList">
-                                        <div class="text-muted small">請先選擇標的配方。</div>
-                                    </div>
-                                </div>
-
-                                <div class="mb-3">
-                                    <label class="form-label text-muted small mb-1">訂單備註 (選填)</label>
-                                    <input type="text" class="form-control form-control-sm" id="order_note_input" placeholder="例如: 預計9/20交貨，派皮需多做10%損耗">
-                                </div>
-
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <button type="button" class="btn btn-success btn-sm px-3" onclick="saveOrderToCloud()" id="btnSaveOrder">💾 儲存訂單至雲端 Orders Sheet</button>
-                                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearOrderForm()">🔄 清空訂單表單</button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div id="orderMaterialSummaryArea" class="mb-4" style="display:none;">
-                            <!-- 總材料反推彙整表渲染於此 -->
-                        </div>
-
-                        <h6 class="text-secondary mb-2 border-bottom pb-1">📜 雲端歷史訂單紀錄 (`Orders` Sheet)</h6>
-                        <div id="cloudOrdersList"></div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">關閉</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- 👁️ 對照原始基準配方 Modal 對話框 -->
-        <div class="modal fade" id="baselineCompareModal" tabindex="-1" aria-labelledby="baselineCompareModalLabel" aria-hidden="true">
-            <div class="modal-dialog modal-lg modal-dialog-scrollable">
-                <div class="modal-content">
-                    <div class="modal-header bg-light">
-                        <h5 class="modal-title text-primary" id="baselineCompareModalLabel">👁️ 本次實驗 vs 原始基準配方對照表</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <div class="modal-body p-3" id="baselineCompareModalBody">
-                        <!-- 動態對照表格渲染於此 -->
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">關閉</button>
-                    </div>
-                </div>
-            </div>
-        </div>
+    </div>
     </div>
 
 
@@ -715,11 +825,13 @@
                             <div class="row g-2 mb-2">
                                 <div class="col-8">
                                     <label class="form-label text-muted small mb-1">容器名稱 / 型號</label>
-                                    <input type="text" class="form-control form-control-sm" id="ct_name" placeholder="例如: SN2155">
+                                    <input type="text" class="form-control form-control-sm" id="ct_name"
+                                        placeholder="例如: SN2155">
                                 </div>
                                 <div class="col-4">
                                     <label class="form-label text-muted small mb-1">擁有數量</label>
-                                    <input type="number" min="0" step="1" class="form-control form-control-sm" id="ct_qty" placeholder="例如: 2">
+                                    <input type="number" min="0" step="1" class="form-control form-control-sm"
+                                        id="ct_qty" placeholder="例如: 2">
                                 </div>
                             </div>
                             <div class="row g-2 mb-2">
@@ -732,13 +844,17 @@
                                 </div>
                                 <div class="col-6">
                                     <label class="form-label text-muted small mb-1">每個需要克數 (g)</label>
-                                    <input type="number" min="0" step="0.1" class="form-control form-control-sm" id="ct_gram" placeholder="例如: 500">
+                                    <input type="number" min="0" step="0.1" class="form-control form-control-sm"
+                                        id="ct_gram" placeholder="例如: 500">
                                 </div>
                             </div>
-                            <input type="text" class="form-control form-control-sm mb-2" id="ct_note" placeholder="備註 (選填)">
+                            <input type="text" class="form-control form-control-sm mb-2" id="ct_note"
+                                placeholder="備註 (選填)">
                             <div class="d-flex gap-2">
-                                <button type="button" class="btn btn-dark btn-sm flex-grow-1" id="btnSaveContainer" onclick="saveContainer()">💾 儲存容器</button>
-                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetContainerForm()">清空</button>
+                                <button type="button" class="btn btn-dark btn-sm flex-grow-1" id="btnSaveContainer"
+                                    onclick="saveContainer()">💾 儲存容器</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm"
+                                    onclick="resetContainerForm()">清空</button>
                             </div>
                         </div>
                     </div>
@@ -747,6 +863,46 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">關閉</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 📲 安裝成手機 App 教學 Modal (支援三星瀏覽器 / Chrome / iOS) -->
+    <div class="modal fade" id="pwaInstallModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title fw-bold text-primary">📲 將 T³ 減法實驗室安裝至手機桌面</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body small">
+                    <p class="text-muted mb-3">安裝後即可從手機桌面直接以全螢幕 App 模式開啟，操作更順手：</p>
+                    <div class="mb-3 p-2 rounded border bg-light">
+                        <div class="fw-bold text-dark mb-1">📱 三星手機（Samsung Internet 三星瀏覽器）</div>
+                        <ol class="mb-0 ps-3">
+                            <li>點選網址列右側的 <strong>「＋（安裝）」</strong> 圖示，或右下角選單 <strong>「≡」</strong></li>
+                            <li>選擇 <strong>「將網頁新增至」➔「主螢幕」</strong>（或「安裝應用程式」）</li>
+                            <li>點擊 <strong>「新增 / 安裝」</strong> 即完成！</li>
+                        </ol>
+                    </div>
+                    <div class="mb-3 p-2 rounded border bg-light">
+                        <div class="fw-bold text-dark mb-1">🌐 Android 手機（Chrome 瀏覽器）</div>
+                        <ol class="mb-0 ps-3">
+                            <li>點選右上角選單 <strong>「⋮」</strong></li>
+                            <li>選擇 <strong>「加到主畫面」</strong> ➔ <strong>「安裝」</strong></li>
+                        </ol>
+                    </div>
+                    <div class="p-2 rounded border bg-light">
+                        <div class="fw-bold text-dark mb-1">🍎 iPhone（Safari 瀏覽器）</div>
+                        <ol class="mb-0 ps-3">
+                            <li>點選下方 <strong>「分享」</strong> 按鈕</li>
+                            <li>選擇 <strong>「加入主畫面」</strong> ➔ <strong>「新增」</strong></li>
+                        </ol>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary btn-sm" data-bs-dismiss="modal">我知道了</button>
                 </div>
             </div>
         </div>
@@ -896,24 +1052,43 @@
             updateUIForLoginState();
         }
 
-        // 模糊搜尋邏輯
+        // 模糊搜尋邏輯（同時支援主品項搜尋、版本搜尋與一鍵瀏覽全部）
         const searchInput = document.getElementById('recipe_name');
+        const mainNameInput = document.getElementById('recipe_main_name');
+        const versionNameInput = document.getElementById('recipe_version_name');
+        const browseRecipesBtn = document.getElementById('btn-browse-recipes');
         const autocompleteResults = document.getElementById('autocomplete-results');
 
         // 顯示自動完成選單
-        function showAutocomplete(val) {
+        function showAutocomplete(val, filterByMainOnly = false) {
             autocompleteResults.innerHTML = '';
-            const matches = val
-                ? dbRecipes.filter(r => r.recipe_name.toLowerCase().includes(val))
-                : dbRecipes; // 空字串時顯示全部
+            const keyword = (val || '').trim().toLowerCase();
+            let matches = dbRecipes;
+
+            if (filterByMainOnly) {
+                const mainKw = mainNameInput.value.trim().toLowerCase();
+                const verKw = versionNameInput.value.trim().toLowerCase();
+                matches = dbRecipes.filter(r => {
+                    const parsed = parseRecipeFullName(r.recipe_name);
+                    const mainOk = !mainKw || parsed.mainName.toLowerCase().includes(mainKw) || r.recipe_name.toLowerCase().includes(mainKw);
+                    const verOk = !verKw || parsed.versionName.toLowerCase().includes(verKw) || r.recipe_name.toLowerCase().includes(verKw);
+                    return mainOk && verOk;
+                });
+            } else if (keyword) {
+                matches = dbRecipes.filter(r => (r.recipe_name || '').toLowerCase().includes(keyword));
+            }
 
             if (matches.length > 0) {
                 autocompleteResults.style.display = 'block';
                 matches.forEach(m => {
+                    const parsed = parseRecipeFullName(m.recipe_name);
                     const btn = document.createElement('button');
                     btn.type = 'button';
-                    btn.className = 'list-group-item list-group-item-action py-2 text-primary fw-bold';
-                    btn.innerText = m.recipe_name;
+                    btn.className = 'list-group-item list-group-item-action py-2 d-flex justify-content-between align-items-center';
+                    btn.innerHTML = `
+                        <span class="text-primary fw-bold">${escHtml(parsed.mainName)}</span>
+                        <span class="badge bg-light text-secondary border">${escHtml(parsed.versionName)}</span>
+                    `;
                     btn.onclick = () => {
                         searchInput.value = m.recipe_name;
                         autocompleteResults.style.display = 'none';
@@ -926,19 +1101,39 @@
             }
         }
 
-        // 點擊時顯示所有選項
-        searchInput.addEventListener('focus', function () {
+        function toggleBrowseAllRecipes() {
+            if (autocompleteResults.style.display === 'block') {
+                autocompleteResults.style.display = 'none';
+            } else {
+                showAutocomplete('');
+            }
+        }
+
+        // 主品項名稱：點擊或輸入時模糊搜尋食譜
+        mainNameInput.addEventListener('focus', function () {
+            showAutocomplete(this.value.trim().toLowerCase());
+        });
+        mainNameInput.addEventListener('input', function () {
             showAutocomplete(this.value.trim().toLowerCase());
         });
 
-        // 輸入時切換為搜尋模式
-        searchInput.addEventListener('input', function () {
-            showAutocomplete(this.value.trim().toLowerCase());
+        // 版本名稱：點擊或輸入時顯示該主品項的各版本食譜
+        versionNameInput.addEventListener('focus', function () {
+            showAutocomplete(this.value.trim().toLowerCase(), true);
+        });
+        versionNameInput.addEventListener('input', function () {
+            showAutocomplete(this.value.trim().toLowerCase(), true);
         });
 
         // 隱藏點擊外部的選單
         document.addEventListener('click', function (e) {
-            if (e.target !== searchInput && e.target !== autocompleteResults) {
+            if (
+                e.target !== mainNameInput &&
+                e.target !== versionNameInput &&
+                e.target !== browseRecipesBtn &&
+                !browseRecipesBtn.contains(e.target) &&
+                !autocompleteResults.contains(e.target)
+            ) {
                 autocompleteResults.style.display = 'none';
             }
         });
@@ -1783,7 +1978,7 @@
 
         // 清除所有配方欄位
         function clearAllRecipeFields() {
-            if (!confirm('確定要清除所有欄位嗎？這將清空品項名稱、食材、步驟及溫度/時間設定。')) return;
+            if (checkAuth() && !confirm('確定要清除所有欄位嗎？這將清空品項名稱、食材、步驟及溫度/時間設定。')) return;
             document.getElementById('recipe_main_name').value = '';
             document.getElementById('recipe_version_name').value = '';
             document.getElementById('recipe_name').value = '';
@@ -1798,6 +1993,7 @@
             autocompleteResults.style.display = 'none';
             currentCalculatedCostStr = '';
             document.getElementById('costResult').style.display = 'none';
+            mainNameInput.focus();
         }
 
         // 複製到實驗配方
@@ -2699,7 +2895,7 @@
                 parseFloat(p.price) > 0;
 
             const shellEggNames = ['雞蛋', '蛋', '中型蛋'];
-            
+
             // 1. 優先匹配具有相同品牌且為 '雞蛋' / '蛋' / '中型蛋' 的紀錄
             let purchase = brand
                 ? dbPurchases.find(p => validPurchase(p) && shellEggNames.includes(p.ingredient.trim()) && p.brand && p.brand.trim() === brand)
@@ -2738,9 +2934,9 @@
             let unitPrice = unitPriceShell;
             let priceTag = `$${purchase.price}/${purchase.weight}g`;
 
-            const isShellEgg = shellEggNames.includes(purchase.ingredient.trim()) || 
-                               purchase.ingredient.trim().includes('雞蛋') ||
-                               ['全蛋', '蛋白', '蛋黃'].includes(purchase.ingredient.trim());
+            const isShellEgg = shellEggNames.includes(purchase.ingredient.trim()) ||
+                purchase.ingredient.trim().includes('雞蛋') ||
+                ['全蛋', '蛋白', '蛋黃'].includes(purchase.ingredient.trim());
 
             if (isShellEgg) {
                 if (eggType === 'whole') {
@@ -3376,7 +3572,7 @@
             document.getElementById('pur_price').value = '';
             document.getElementById('pur_store').value = '';
             document.getElementById('btnSavePurchase').innerText = '💾 儲存購買紀錄';
-            
+
             const cancelBtn = document.getElementById('btnCancelPurchaseEdit');
             if (cancelBtn) cancelBtn.remove();
         }
@@ -3400,7 +3596,7 @@
                     alert('⚠️ 刪除失敗：' + (result.message || '未知錯誤'));
                     return;
                 }
-                
+
                 const idx = dbPurchases.findIndex(x => String(x.id) === String(id));
                 if (idx > -1) {
                     dbPurchases.splice(idx, 1);
@@ -3422,7 +3618,7 @@
                 container.innerHTML = '<p class="text-muted small text-center">尚無購買紀錄</p>';
                 return;
             }
-            
+
             const isLoggedIn = checkAuth();
 
             container.innerHTML = dbPurchases.map(p => `
@@ -4193,7 +4389,7 @@
                     const badgeEl = document.getElementById('order_unit_badge');
                     if (badgeEl) badgeEl.innerText = config.unit_name;
                 }
-            } catch (e) {}
+            } catch (e) { }
 
             onOrderRecipeSelectChange();
 
@@ -4214,7 +4410,7 @@
                     });
                 });
                 calculateOrderMaterials();
-            } catch (e) {}
+            } catch (e) { }
 
             const modalBody = document.querySelector('#orderCalculatorModal .modal-body');
             if (modalBody) modalBody.scrollTo({ top: 0, behavior: 'smooth' });
@@ -4245,6 +4441,172 @@
             } catch (err) {
                 alert('⚠️ 網路錯誤：' + err.message);
             }
+        }
+
+        // ====== 📲 PWA 安裝（支援三星手機 / Android Chrome / iOS） ======
+        let deferredInstallPrompt = null;
+
+        function isRunningStandalone() {
+            return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        }
+
+        function updateInstallButtonVisibility() {
+            const btn = document.getElementById('btn-install-pwa');
+            if (!btn) return;
+            btn.style.display = isRunningStandalone() ? 'none' : 'inline-block';
+        }
+
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => { });
+            });
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            updateInstallButtonVisibility();
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            updateInstallButtonVisibility();
+        });
+
+        async function handleInstallPwa() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                try {
+                    const choice = await deferredInstallPrompt.userChoice;
+                    if (choice && choice.outcome === 'accepted') {
+                        deferredInstallPrompt = null;
+                        updateInstallButtonVisibility();
+                        return;
+                    }
+                } catch (err) { }
+                deferredInstallPrompt = null;
+                return;
+            }
+            const modalEl = document.getElementById('pwaInstallModal');
+            if (modalEl) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            }
+        }
+
+        // ====== ☀️ 螢幕長亮防休眠模式 (Screen Wake Lock API) ======
+        const WAKE_LOCK_STORAGE_KEY = 'baking_lab_wakelock';
+        let wakeLockSentinel = null;
+        let wakeLockEnabled = localStorage.getItem(WAKE_LOCK_STORAGE_KEY) !== 'false'; // 預設開啟，開啟 App 時螢幕不休眠
+        let wakeLockGestureBound = false;
+
+        function updateWakeLockButtonUI(active, unsupported = false) {
+            const btn = document.getElementById('btn-wake-lock');
+            if (!btn) return;
+            if (unsupported) {
+                btn.className = 'btn btn-sm btn-outline-secondary';
+                btn.innerText = '⚠️ 不支援螢幕長亮';
+                btn.disabled = true;
+                return;
+            }
+            if (wakeLockEnabled) {
+                btn.className = active
+                    ? 'btn btn-sm btn-warning fw-bold text-dark shadow-sm'
+                    : 'btn btn-sm btn-outline-warning fw-bold text-dark';
+                btn.innerText = active ? '☀️ 螢幕長亮: 開' : '☀️ 螢幕長亮: 待啟用';
+                btn.title = active
+                    ? '螢幕長亮模式已啟用（點擊可關閉）'
+                    : '輕觸螢幕任意位置即可啟用螢幕長亮模式（點擊此按鈕可關閉）';
+            } else {
+                btn.className = 'btn btn-sm btn-outline-secondary';
+                btn.innerText = '🌙 螢幕長亮: 關';
+                btn.title = '點擊開啟螢幕長亮模式，防止烘焙時手機自動休眠';
+            }
+        }
+
+        function bindWakeLockGestureRetry() {
+            if (wakeLockGestureBound) return;
+            wakeLockGestureBound = true;
+            const retryHandler = () => {
+                wakeLockGestureBound = false;
+                if (wakeLockEnabled && !wakeLockSentinel && document.visibilityState === 'visible') {
+                    requestScreenWakeLock();
+                }
+            };
+            document.addEventListener('click', retryHandler, { once: true, passive: true });
+            document.addEventListener('touchstart', retryHandler, { once: true, passive: true });
+        }
+
+        async function requestScreenWakeLock() {
+            if (!('wakeLock' in navigator)) {
+                updateWakeLockButtonUI(false, true);
+                return false;
+            }
+            if (document.visibilityState !== 'visible') return false;
+            try {
+                if (wakeLockSentinel) {
+                    updateWakeLockButtonUI(true);
+                    return true;
+                }
+                wakeLockSentinel = await navigator.wakeLock.request('screen');
+                wakeLockSentinel.addEventListener('release', () => {
+                    wakeLockSentinel = null;
+                    if (wakeLockEnabled && document.visibilityState === 'visible') {
+                        updateWakeLockButtonUI(false);
+                    } else if (!wakeLockEnabled) {
+                        updateWakeLockButtonUI(false);
+                    }
+                });
+                updateWakeLockButtonUI(true);
+                return true;
+            } catch (err) {
+                wakeLockSentinel = null;
+                updateWakeLockButtonUI(false);
+                if (wakeLockEnabled) bindWakeLockGestureRetry();
+                return false;
+            }
+        }
+
+        async function releaseScreenWakeLock() {
+            if (wakeLockSentinel) {
+                try {
+                    await wakeLockSentinel.release();
+                } catch (err) { }
+                wakeLockSentinel = null;
+            }
+            updateWakeLockButtonUI(false);
+        }
+
+        async function toggleWakeLock() {
+            if (!('wakeLock' in navigator)) {
+                alert('⚠️ 您目前的瀏覽器不支援網頁螢幕長亮功能，建議使用新版三星瀏覽器 (Samsung Internet) 或 Chrome。');
+                updateWakeLockButtonUI(false, true);
+                return;
+            }
+            wakeLockEnabled = !wakeLockEnabled;
+            localStorage.setItem(WAKE_LOCK_STORAGE_KEY, wakeLockEnabled ? 'true' : 'false');
+            if (wakeLockEnabled) {
+                await requestScreenWakeLock();
+            } else {
+                await releaseScreenWakeLock();
+            }
+        }
+
+        // 切換分頁或從背景切回 App 時自動恢復螢幕長亮
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && wakeLockEnabled) {
+                requestScreenWakeLock();
+            }
+        });
+
+        // 初始化 PWA 按鈕狀態與螢幕長亮模式
+        updateInstallButtonVisibility();
+        if (!('wakeLock' in navigator)) {
+            updateWakeLockButtonUI(false, true);
+        } else if (wakeLockEnabled) {
+            updateWakeLockButtonUI(false);
+            requestScreenWakeLock();
+        } else {
+            updateWakeLockButtonUI(false);
         }
     </script>
 </body>

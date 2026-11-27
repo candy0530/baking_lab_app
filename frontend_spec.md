@@ -8,6 +8,9 @@
 
 - **核心框架**：HTML5, Vanilla JavaScript (ES6+), Bootstrap 5.3 (CSS & JS bundle)。
 - **樣式設計**：自訂 CSS，支援響應式佈局 (Responsive Layout)、彈出視窗對話框 (Modal Overlays)、卡片組件、拖拉排序樣式及基於角色的功能切換。
+- **行動裝置 PWA 與防休眠支援**：
+  - 完整 PWA 設定（`manifest.json`、`sw.js`、`icon-192.png`、`icon-512.png`），支援三星手機（Samsung Internet 三星瀏覽器）、Android Chrome 與 iOS Safari 安裝為桌面獨立 App；頂部提供「📲 安裝 App」按鈕（`#btn-install-pwa`，獨立模式開啟時自動隱藏）與安裝教學 Modal（`#pwaInstallModal`）。
+  - 螢幕長亮防休眠模式（`#btn-wake-lock`）：採用 Screen Wake Lock API，開啟時預設啟用並記憶開關狀態（`localStorage` 鍵值 `baking_lab_wakelock`），支援點擊切換開／關與切回分頁時自動恢復長亮。
 - **資料同步**：透過非同步 `fetch` 呼叫 Google Apps Script Web App API URL (`db.gs`)。
 
 ---
