@@ -368,9 +368,14 @@
                             <div class="mb-3 p-3 bg-light rounded border">
                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                     <div class="section-title mb-0">🍞 經典配方成分與比例 (Baker's %)</div>
-                                    <div>
+                                    <div class="d-flex flex-wrap gap-1">
                                         <button type="button"
-                                            class="btn btn-sm btn-outline-info py-0 px-2 auth-only me-1"
+                                            class="btn btn-sm btn-outline-warning text-dark py-0 px-2 auth-only"
+                                            style="font-size: 0.8rem;"
+                                            onclick="openBreadMethodModal('target-recipe-container', 'target-steps-container')"
+                                            title="自動切換直接法、中種法、湯種法、液種法（含材料比例與步驟）">🍞 麵包工法轉換</button>
+                                        <button type="button"
+                                            class="btn btn-sm btn-outline-info py-0 px-2 auth-only"
                                             style="font-size: 0.8rem;"
                                             onclick="openRemainingScaleModal('target-recipe-container')">⚖️
                                             剩餘食材回推</button>
@@ -476,6 +481,10 @@
                                 <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 me-1"
                                     style="font-size: 0.8rem;" onclick="openBaselineCompareModal()">👁️
                                     對照原始基準比例</button>
+                                <button type="button" class="btn btn-sm btn-outline-warning text-dark py-0 px-2 me-1"
+                                    style="font-size: 0.8rem;"
+                                    onclick="openBreadMethodModal('actual-recipe-container', 'actual-steps-container')"
+                                    title="自動切換直接法、中種法、湯種法、液種法（含材料比例與步驟）">🍞 工法轉換</button>
                                 <button type="button" class="btn btn-sm btn-outline-info py-0 px-2 me-1"
                                     style="font-size: 0.8rem;"
                                     onclick="openRemainingScaleModal('actual-recipe-container')">⚖️ 剩餘食材回推</button>
@@ -944,6 +953,60 @@
                     <button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetRecipeImportModal()">🗑️ 清空重來</button>
                     <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">取消</button>
                     <button type="button" class="btn btn-success btn-sm fw-bold" id="btn-apply-imported-recipe" onclick="applyImportedRecipeToForm()" disabled>✅ 一鍵帶入食譜表單</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🍞 麵包工法自動轉換 Modal（直接法 / 中種法 / 湯種法 / 液種法） -->
+    <div class="modal fade" id="breadMethodModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title fw-bold text-dark">🍞 麵包工法自動轉換（直接法 / 中種法 / 湯種法 / 液種法）</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="bm-base-summary" class="alert alert-light border py-2 small mb-3"></div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-secondary mb-1">1️⃣ 選擇目標麵包工法</label>
+                        <div class="btn-group w-100" role="group" id="bm-method-group">
+                            <input type="radio" class="btn-check" name="bm_method" id="bm_method_straight" value="straight" onchange="onBreadMethodChange()">
+                            <label class="btn btn-outline-primary btn-sm fw-bold" for="bm_method_straight">🥖 直接法</label>
+
+                            <input type="radio" class="btn-check" name="bm_method" id="bm_method_sponge" value="sponge" checked onchange="onBreadMethodChange()">
+                            <label class="btn btn-outline-primary btn-sm fw-bold" for="bm_method_sponge">☁️ 中種法</label>
+
+                            <input type="radio" class="btn-check" name="bm_method" id="bm_method_tangzhong" value="tangzhong" onchange="onBreadMethodChange()">
+                            <label class="btn btn-outline-primary btn-sm fw-bold" for="bm_method_tangzhong">🍲 湯種法</label>
+
+                            <input type="radio" class="btn-check" name="bm_method" id="bm_method_poolish" value="poolish" onchange="onBreadMethodChange()">
+                            <label class="btn btn-outline-primary btn-sm fw-bold" for="bm_method_poolish">🫧 液種(波蘭種)</label>
+                        </div>
+                    </div>
+
+                    <!-- 參數微調區 -->
+                    <div id="bm-params-area" class="p-3 rounded border bg-light mb-3"></div>
+
+                    <!-- 套用選項 -->
+                    <div class="d-flex flex-wrap gap-3 mb-3 px-1">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="bm-update-steps" checked onchange="renderBreadMethodPreview()">
+                            <label class="form-check-label small fw-bold" for="bm-update-steps">同步切換製作步驟為該工法標準流程</label>
+                        </div>
+                        <div class="form-check" id="bm-version-opt-wrap">
+                            <input class="form-check-input" type="checkbox" id="bm-update-version">
+                            <label class="form-check-label small" for="bm-update-version">自動在版本名稱標註工法（方便另存新版）</label>
+                        </div>
+                    </div>
+
+                    <div id="bm-warning-msg" class="alert alert-warning py-2 small mb-3" style="display: none;"></div>
+                    <div id="bm-preview-area"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-success btn-sm fw-bold" id="btn-apply-bread-method" onclick="applyBreadMethodToForm()">✅ 套用此工法至表單</button>
                 </div>
             </div>
         </div>
@@ -5066,6 +5129,605 @@
             if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).hide();
             showMainTab('tab-recipe-btn');
             alert('✅ 已將食譜內容自動帶入表單！確認無誤後，請點擊下方「💾 建立/更新原始配方至資料庫」儲存。');
+        }
+
+        // ====== 🍞 麵包工法自動轉換（直接法 / 中種法 / 湯種法 / 液種法） ======
+        let bmTargetRecipeContainer = 'target-recipe-container';
+        let bmTargetStepsContainer = 'target-steps-container';
+        let bmUnifiedBase = null; // { flours, liquids, yeasts, others, preservedSections, totalFlour, totalWater, totalMilk, totalYeast, doughMeta }
+        let bmLastConverted = null;
+
+        const BM_FLOUR_EXCLUDE = /奶粉|可可粉|抹茶粉|焙茶粉|紅茶粉|芝麻粉|杏仁粉|泡打粉|小蘇打|玉米粉|太白粉|地瓜粉|在來米粉|糯米粉|糖粉|酵母|吉士粉|起司粉|帕瑪森|肉桂粉|香草粉|紫薯粉|南瓜粉|紅麴粉/;
+        const BM_FLOUR_INCLUDE = /高筋|中筋|低筋|全麥|法國粉|麵包粉|裸麥|黑麥|高粉|中粉|低粉|麵粉|粉心粉|強力粉|準強力粉|T55|T65|T45|凱撒琳|山茶花|水手牌|霓虹|日清/;
+        const BM_WATER_MATCH = /^(?:冰|冷|溫|熱|常溫|飲用|過濾)?水$|^開水$/;
+        const BM_MILK_MATCH = /鮮奶|牛奶|牛乳|豆漿|燕麥奶/;
+        const BM_YEAST_MATCH = /酵母|速發|即發|乾酵|鮮酵|白神/;
+        const BM_DOUGH_SEC_MATCH = /麵團|麵糰|主麵|中種|湯種|燙種|液種|波蘭|魯邦|老麵|種麵|dough|sponge|tangzhong|poolish/i;
+
+        function bmRound(n) {
+            return Math.round(n * 10) / 10;
+        }
+        function bmFmt(n) {
+            const v = bmRound(n);
+            return Number.isInteger(v) ? String(v) : v.toFixed(1);
+        }
+
+        function isFlourName(name) {
+            const n = (name || '').trim();
+            if (!n || BM_FLOUR_EXCLUDE.test(n)) return false;
+            return BM_FLOUR_INCLUDE.test(n);
+        }
+
+        function classifyBreadIngredient(name) {
+            const n = (name || '').trim();
+            if (isFlourName(n)) return 'flour';
+            if (BM_WATER_MATCH.test(n)) return 'water';
+            if (BM_MILK_MATCH.test(n)) return 'milk';
+            if (BM_YEAST_MATCH.test(n)) return 'yeast';
+            return 'other';
+        }
+
+        function parseRecipeForBreadConversion(recipeContainerId) {
+            const container = document.getElementById(recipeContainerId);
+            if (!container) return null;
+
+            const rawSections = [];
+            container.querySelectorAll('.recipe-section').forEach(sec => {
+                const nameInput = sec.querySelector('.section-title-name');
+                const countInput = sec.querySelector('.section-title-count');
+                const gramInput = sec.querySelector('.section-title-gram');
+                const rawName = nameInput ? nameInput.value.trim() : '主麵團';
+                const count = countInput ? countInput.value.trim() : '';
+                const gram = gramInput ? gramInput.value.trim() : '';
+                const isPkg = rawName.includes('包材') || rawName.includes('📦');
+                const items = [];
+                sec.querySelectorAll('.recipe-row').forEach(row => {
+                    const ingName = row.querySelector('.ing-name')?.value?.trim() || '';
+                    const pct = row.querySelector('.ing-pct')?.value?.trim() || '';
+                    const weight = parseFloat(row.querySelector('.ing-weight')?.value) || 0;
+                    const brand = row.querySelector('.ing-brand')?.value?.trim() || '';
+                    if (ingName && weight > 0) {
+                        items.push({ name: ingName, pct, weight, brand });
+                    }
+                });
+                if (items.length > 0) {
+                    rawSections.push({ title: rawName, count, gram, isPkg, items });
+                }
+            });
+
+            if (rawSections.length === 0) return null;
+
+            const nonPkgSections = rawSections.filter(s => !s.isPkg);
+            const hasExplicitDoughSec = nonPkgSections.some(s => BM_DOUGH_SEC_MATCH.test(s.title));
+
+            const doughSections = [];
+            const preservedSections = [];
+            rawSections.forEach(s => {
+                if (s.isPkg) {
+                    preservedSections.push(s);
+                } else if (hasExplicitDoughSec ? BM_DOUGH_SEC_MATCH.test(s.title) : nonPkgSections.length === 1) {
+                    doughSections.push(s);
+                } else if (!hasExplicitDoughSec && s.items.some(it => isFlourName(it.name))) {
+                    doughSections.push(s);
+                } else {
+                    preservedSections.push(s);
+                }
+            });
+
+            // 合併所有麵團/種麵區塊成統一總材料基準
+            const mergedMap = new Map();
+            let doughMeta = { count: '', gram: '' };
+            doughSections.forEach(s => {
+                if (s.count && !doughMeta.count) doughMeta.count = s.count;
+                if (s.gram && !doughMeta.gram) doughMeta.gram = s.gram;
+                s.items.forEach(it => {
+                    const key = it.name;
+                    if (mergedMap.has(key)) {
+                        const existing = mergedMap.get(key);
+                        existing.weight = bmRound(existing.weight + it.weight);
+                        if (!existing.brand && it.brand) existing.brand = it.brand;
+                    } else {
+                        mergedMap.set(key, {
+                            name: it.name,
+                            weight: bmRound(it.weight),
+                            brand: it.brand || '',
+                            category: classifyBreadIngredient(it.name)
+                        });
+                    }
+                });
+            });
+
+            const allItems = Array.from(mergedMap.values());
+            const flours = allItems.filter(i => i.category === 'flour');
+            const waters = allItems.filter(i => i.category === 'water');
+            const milks = allItems.filter(i => i.category === 'milk');
+            const yeasts = allItems.filter(i => i.category === 'yeast');
+            const others = allItems.filter(i => i.category === 'other');
+
+            const totalFlour = bmRound(flours.reduce((s, i) => s + i.weight, 0));
+            const totalWater = bmRound(waters.reduce((s, i) => s + i.weight, 0));
+            const totalMilk = bmRound(milks.reduce((s, i) => s + i.weight, 0));
+            const totalYeast = bmRound(yeasts.reduce((s, i) => s + i.weight, 0));
+            const totalLiquid = bmRound(totalWater + totalMilk);
+
+            return {
+                allItems, flours, waters, milks, yeasts, others,
+                preservedSections, doughMeta,
+                totalFlour, totalWater, totalMilk, totalLiquid, totalYeast
+            };
+        }
+
+        function openBreadMethodModal(recipeContainerId, stepsContainerId) {
+            bmTargetRecipeContainer = recipeContainerId;
+            bmTargetStepsContainer = stepsContainerId;
+            bmUnifiedBase = parseRecipeForBreadConversion(recipeContainerId);
+
+            if (!bmUnifiedBase || bmUnifiedBase.totalFlour <= 0) {
+                return alert('⚠️ 目前配方中未偵測到麵粉（例如：高筋麵粉、法國粉、全麥麵粉等），請先填寫麵包食材與克數後再進行工法轉換！');
+            }
+
+            const hydrationPct = bmUnifiedBase.totalFlour > 0
+                ? ((bmUnifiedBase.totalLiquid / bmUnifiedBase.totalFlour) * 100).toFixed(1)
+                : '0';
+            const yeastPct = bmUnifiedBase.totalFlour > 0
+                ? ((bmUnifiedBase.totalYeast / bmUnifiedBase.totalFlour) * 100).toFixed(2)
+                : '0';
+
+            const summaryEl = document.getElementById('bm-base-summary');
+            if (summaryEl) {
+                summaryEl.innerHTML = `
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <span><strong>📊 偵測總基準：</strong>總粉量 <span class="text-primary fw-bold">${bmFmt(bmUnifiedBase.totalFlour)}g</span>（100%）</span>
+                        <span>💧 液體 ${bmFmt(bmUnifiedBase.totalLiquid)}g（約 ${hydrationPct}%）｜ 🧫 酵母 ${bmFmt(bmUnifiedBase.totalYeast)}g（約 ${yeastPct}%）</span>
+                    </div>
+                    ${bmUnifiedBase.preservedSections.length > 0 ? `<div class="text-muted mt-1">※ 將自動保留非麵團區塊：${bmUnifiedBase.preservedSections.map(s => escHtml(s.title)).join('、')}</div>` : ''}
+                `;
+            }
+
+            const verOptWrap = document.getElementById('bm-version-opt-wrap');
+            if (verOptWrap) {
+                verOptWrap.style.display = recipeContainerId === 'target-recipe-container' ? 'block' : 'none';
+            }
+
+            onBreadMethodChange();
+            const modalEl = document.getElementById('breadMethodModal');
+            if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+
+        function getSelectedBreadMethod() {
+            const checked = document.querySelector('input[name="bm_method"]:checked');
+            return checked ? checked.value : 'sponge';
+        }
+
+        function onBreadMethodChange() {
+            const method = getSelectedBreadMethod();
+            const paramsArea = document.getElementById('bm-params-area');
+            if (!paramsArea) return;
+
+            if (method === 'straight') {
+                paramsArea.innerHTML = `
+                    <div class="small text-muted">
+                        <strong>🥖 直接法說明：</strong>將所有中種／湯種／液種與主麵團材料合併為單一「主麵團」並重新以總粉量計算烘焙百分比，製作流程最單純快速。
+                    </div>
+                `;
+            } else if (method === 'sponge') {
+                paramsArea.innerHTML = `
+                    <div class="row g-2 align-items-end">
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-bold mb-1">中種粉量比例</label>
+                            <select class="form-select form-select-sm" id="bm_sponge_pct" onchange="renderBreadMethodPreview()">
+                                <option value="50">50% 中種</option>
+                                <option value="60">60% 中種</option>
+                                <option value="70" selected>70% 中種（經典）</option>
+                                <option value="80">80% 中種</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-bold mb-1">中種含水量</label>
+                            <select class="form-select form-select-sm" id="bm_sponge_hyd" onchange="renderBreadMethodPreview()">
+                                <option value="55">55%（較挺）</option>
+                                <option value="60" selected>60%（標準）</option>
+                                <option value="65">65%（較濕軟）</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-bold mb-1">酵母分配</label>
+                            <select class="form-select form-select-sm" id="bm_sponge_yeast" onchange="renderBreadMethodPreview()">
+                                <option value="100" selected>100% 放中種</option>
+                                <option value="70">70% 中種 / 30% 主麵團</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-bold mb-1">中種發酵方式</label>
+                            <select class="form-select form-select-sm" id="bm_sponge_ferment" onchange="renderBreadMethodPreview()">
+                                <option value="cold" selected>冷藏 12-18 小時</option>
+                                <option value="room">室溫 3-4 小時</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+            } else if (method === 'tangzhong') {
+                paramsArea.innerHTML = `
+                    <div class="row g-2 align-items-end">
+                        <div class="col-4">
+                            <label class="form-label small fw-bold mb-1">湯種粉佔總粉比例</label>
+                            <select class="form-select form-select-sm" id="bm_tz_pct" onchange="renderBreadMethodPreview()">
+                                <option value="5">5%（微濕潤）</option>
+                                <option value="7" selected>7%（經典柔軟）</option>
+                                <option value="8">8%（超保濕）</option>
+                                <option value="10">10%（高比例湯種）</option>
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-bold mb-1">湯種粉水比</label>
+                            <select class="form-select form-select-sm" id="bm_tz_ratio" onchange="renderBreadMethodPreview()">
+                                <option value="5" selected>1 : 5（標準65°C湯種）</option>
+                                <option value="4">1 : 4（較濃稠）</option>
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-bold mb-1">額外補水（可選）</label>
+                            <select class="form-select form-select-sm" id="bm_tz_extra_water" onchange="renderBreadMethodPreview()">
+                                <option value="0" selected>0%（維持原含水量）</option>
+                                <option value="5">+5% 總粉量（更濕潤）</option>
+                                <option value="8">+8% 總粉量（高保濕）</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+            } else if (method === 'poolish') {
+                paramsArea.innerHTML = `
+                    <div class="row g-2 align-items-end">
+                        <div class="col-6 col-md-4">
+                            <label class="form-label small fw-bold mb-1">液種粉佔總粉比例</label>
+                            <select class="form-select form-select-sm" id="bm_poolish_pct" onchange="renderBreadMethodPreview()">
+                                <option value="20">20% 液種</option>
+                                <option value="30" selected>30% 液種（經典）</option>
+                                <option value="40">40% 液種</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label small fw-bold mb-1">液種酵母（佔總粉）</label>
+                            <select class="form-select form-select-sm" id="bm_poolish_yeast" onchange="renderBreadMethodPreview()">
+                                <option value="0.1">0.1%（慢發酵風味佳）</option>
+                                <option value="0.2" selected>0.2%（標準）</option>
+                                <option value="0.3">0.3%（較快熟成）</option>
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small fw-bold mb-1">液種發酵方式</label>
+                            <select class="form-select form-select-sm" id="bm_poolish_ferment" onchange="renderBreadMethodPreview()">
+                                <option value="cold" selected>室溫 1 小時後冷藏 12-16 小時</option>
+                                <option value="room">室溫 26-28°C 發酵 3-4 小時</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+            }
+
+            renderBreadMethodPreview();
+        }
+
+        function getCurrentFormBakeHint() {
+            const isTarget = bmTargetRecipeContainer === 'target-recipe-container';
+            const up = document.getElementById(isTarget ? 'target_temp_up' : 'actual_temp_up')?.value?.trim() || '';
+            const down = document.getElementById(isTarget ? 'target_temp_down' : 'actual_temp_down')?.value?.trim() || '';
+            const time = document.getElementById(isTarget ? 'target_time' : 'actual_time')?.value?.trim() || '';
+            if (up || down || time) {
+                const tempText = (up && down) ? `上火 ${up}°C / 下火 ${down}°C` : (up || down ? `${up || down}°C` : '預熱烤箱');
+                const timeText = time ? `，烘烤約 ${time} 分鐘` : '，烘烤至表面金黃上色';
+                return `烤箱預熱至 ${tempText}，入爐${timeText}，出爐震出熱氣後移至涼架放涼。`;
+            }
+            return '依配方烤溫預熱烤箱，入爐烘烤至表面金黃上色，出爐後移至涼架放涼。';
+        }
+
+        function computeBreadConversion() {
+            const base = bmUnifiedBase;
+            if (!base) return null;
+            const method = getSelectedBreadMethod();
+            const F = base.totalFlour;
+            const warnings = [];
+            const bakeStepText = getCurrentFormBakeHint();
+
+            const toPct = (w) => F > 0 ? bmFmt((w / F) * 100) : '';
+            const cloneItems = (arr) => arr.map(i => ({ ...i }));
+
+            // 從來源清單中按比例抽出指定總重，並回傳 { taken, remain }
+            const splitByRatio = (arr, ratio) => {
+                const taken = [];
+                const remain = [];
+                arr.forEach(item => {
+                    const t = bmRound(item.weight * ratio);
+                    const r = bmRound(item.weight - t);
+                    if (t > 0) taken.push({ name: item.name, weight: t, brand: item.brand, pct: toPct(t) });
+                    if (r > 0) remain.push({ name: item.name, weight: r, brand: item.brand, pct: toPct(r) });
+                });
+                return { taken, remain };
+            };
+
+            // 從液體清單依序（先水後鮮奶）抽出指定克數
+            const takeLiquidAmount = (waters, milks, targetAmount) => {
+                let need = bmRound(targetAmount);
+                const taken = [];
+                const remainWaters = [];
+                const remainMilks = [];
+
+                waters.forEach(w => {
+                    if (need > 0) {
+                        const take = Math.min(w.weight, need);
+                        const rem = bmRound(w.weight - take);
+                        if (take > 0) taken.push({ name: w.name, weight: bmRound(take), brand: w.brand, pct: toPct(take) });
+                        if (rem > 0) remainWaters.push({ name: w.name, weight: rem, brand: w.brand, pct: toPct(rem) });
+                        need = bmRound(need - take);
+                    } else {
+                        remainWaters.push({ name: w.name, weight: w.weight, brand: w.brand, pct: toPct(w.weight) });
+                    }
+                });
+
+                milks.forEach(m => {
+                    if (need > 0) {
+                        const take = Math.min(m.weight, need);
+                        const rem = bmRound(m.weight - take);
+                        if (take > 0) taken.push({ name: m.name, weight: bmRound(take), brand: m.brand, pct: toPct(take) });
+                        if (rem > 0) remainMilks.push({ name: m.name, weight: rem, brand: m.brand, pct: toPct(rem) });
+                        need = bmRound(need - take);
+                    } else {
+                        remainMilks.push({ name: m.name, weight: m.weight, brand: m.brand, pct: toPct(m.weight) });
+                    }
+                });
+
+                return { taken, remainLiquids: [...remainWaters, ...remainMilks], shortage: need };
+            };
+
+            const mainTitle = buildSectionTitle('主麵團', base.doughMeta.count, base.doughMeta.gram);
+            let outSections = [];
+            let outSteps = [];
+            let methodLabel = '';
+
+            if (method === 'straight') {
+                methodLabel = '直接法';
+                const items = base.allItems.map(i => ({
+                    name: i.name, weight: i.weight, brand: i.brand, pct: toPct(i.weight)
+                }));
+                outSections = [{ title: mainTitle, items }];
+                outSteps = [
+                    { stage: '前置作業', items: ['將所有材料精確秤量，奶油切小塊室溫軟化，液體可依室溫調整為冰水/冰鮮奶以控制終溫（26–28°C）。'] },
+                    { stage: '主麵團攪拌與基礎發酵', items: ['將除奶油外的所有主麵團材料混合，低速成團後轉中速打至擴展階段（粗膜）。', '加入軟化奶油，低速吃進後轉中速打至可拉出透光薄膜（完全擴展）。', '滾圓放入發酵盆，於 28°C、濕度 75% 環境基礎發酵約 50–60 分鐘至 2 倍大（手指沾粉戳洞不回縮）。'] },
+                    { stage: '分割整形與最後發酵', items: ['排氣分割並滾圓，蓋上濕布或保鮮膜中間鬆弛 15 分鐘。', '依造型整形入模或放烤盤，於 32–35°C、濕度 80% 最後發酵約 50–60 分鐘至 2 倍大。'] },
+                    { stage: '入爐烘烤', items: [bakeStepText] }
+                ];
+            } else if (method === 'sponge') {
+                const spongePct = parseFloat(document.getElementById('bm_sponge_pct')?.value || '70');
+                const spongeHyd = parseFloat(document.getElementById('bm_sponge_hyd')?.value || '60');
+                const yeastPct = parseFloat(document.getElementById('bm_sponge_yeast')?.value || '100');
+                const fermentMode = document.getElementById('bm_sponge_ferment')?.value || 'cold';
+                methodLabel = `${spongePct}%中種法`;
+
+                const flourSplit = splitByRatio(base.flours, spongePct / 100);
+                const spongeFlourW = bmRound(flourSplit.taken.reduce((s, i) => s + i.weight, 0));
+                const targetSpongeLiq = bmRound(spongeFlourW * (spongeHyd / 100));
+                const liqSplit = takeLiquidAmount(base.waters, base.milks, targetSpongeLiq);
+                if (liqSplit.shortage > 0) {
+                    warnings.push(`原配方液體總量不足以供應 ${spongeHyd}% 中種含水量，已將全部液體投入中種，主麵團可視狀況酌量補水約 ${bmFmt(liqSplit.shortage)}g。`);
+                }
+                const yeastSplit = splitByRatio(base.yeasts, yeastPct / 100);
+                const otherItems = base.others.map(i => ({ name: i.name, weight: i.weight, brand: i.brand, pct: toPct(i.weight) }));
+
+                const spongeItems = [...flourSplit.taken, ...liqSplit.taken, ...yeastSplit.taken];
+                const mainItems = [...flourSplit.remain, ...liqSplit.remainLiquids, ...yeastSplit.remain, ...otherItems];
+
+                outSections = [
+                    { title: `中種麵團 (${spongePct}%)`, items: spongeItems },
+                    { title: mainTitle, items: mainItems }
+                ];
+
+                const fermentDesc = fermentMode === 'cold'
+                    ? '室溫發酵 30 分鐘啟動後，蓋緊移入 4–5°C 冷藏發酵 12–18 小時至約 2.5–3 倍大、撕開呈均勻蜂窩網狀。'
+                    : '於 28°C、濕度 75% 室溫發酵約 3–4 小時至約 3 倍大、內部呈均勻蜂窩網狀。';
+
+                outSteps = [
+                    { stage: '中種麵團製作與發酵', items: ['將中種麵團材料混合攪拌至無乾粉、表面略光滑成團即可（不需出膜，終溫約 24–26°C）。', fermentDesc] },
+                    { stage: '主麵團攪拌與延續發酵', items: ['將發酵完成的中種撕成小塊，與主麵團（除奶油外）材料一同攪打至光滑擴展。', '加入軟化奶油打至完全擴展（透光薄膜），終溫控制在 26–28°C。', '滾圓靜置進行「延續發酵」約 20–30 分鐘即可（中種法不需長時間基礎發酵）。'] },
+                    { stage: '分割整形與最後發酵', items: ['排氣分割滾圓，鬆弛 15 分鐘後整形入模/烤盤。', '於 32–35°C、濕度 80% 最後發酵約 50–60 分鐘至 2 倍大。'] },
+                    { stage: '入爐烘烤', items: [bakeStepText] }
+                ];
+            } else if (method === 'tangzhong') {
+                const tzPct = parseFloat(document.getElementById('bm_tz_pct')?.value || '7');
+                const tzRatio = parseFloat(document.getElementById('bm_tz_ratio')?.value || '5');
+                const extraWaterPct = parseFloat(document.getElementById('bm_tz_extra_water')?.value || '0');
+                methodLabel = `湯種法(1:${tzRatio})`;
+
+                const flourSplit = splitByRatio(base.flours, tzPct / 100);
+                const tzFlourW = bmRound(flourSplit.taken.reduce((s, i) => s + i.weight, 0));
+                const targetTzLiq = bmRound(tzFlourW * tzRatio);
+                const liqSplit = takeLiquidAmount(base.waters, base.milks, targetTzLiq);
+
+                const tzItems = [...flourSplit.taken, ...liqSplit.taken];
+                if (liqSplit.shortage > 0) {
+                    tzItems.push({ name: '水(湯種補足)', weight: liqSplit.shortage, brand: '', pct: toPct(liqSplit.shortage) });
+                    warnings.push(`湯種 1:${tzRatio} 需要 ${bmFmt(targetTzLiq)}g 液體，已自動於湯種補足 ${bmFmt(liqSplit.shortage)}g 水。`);
+                }
+
+                const mainLiquids = cloneItems(liqSplit.remainLiquids);
+                if (extraWaterPct > 0) {
+                    const addW = bmRound(F * (extraWaterPct / 100));
+                    const existingWater = mainLiquids.find(l => BM_WATER_MATCH.test(l.name));
+                    if (existingWater) {
+                        existingWater.weight = bmRound(existingWater.weight + addW);
+                        existingWater.pct = toPct(existingWater.weight);
+                    } else {
+                        mainLiquids.unshift({ name: '水(湯種補水)', weight: addW, brand: '', pct: toPct(addW) });
+                    }
+                }
+
+                const mainYeasts = base.yeasts.map(i => ({ name: i.name, weight: i.weight, brand: i.brand, pct: toPct(i.weight) }));
+                const mainOthers = base.others.map(i => ({ name: i.name, weight: i.weight, brand: i.brand, pct: toPct(i.weight) }));
+                const mainItems = [...flourSplit.remain, ...mainLiquids, ...mainYeasts, ...mainOthers];
+
+                outSections = [
+                    { title: `湯種 (1:${tzRatio})`, items: tzItems },
+                    { title: mainTitle, items: mainItems }
+                ];
+
+                outSteps = [
+                    { stage: '湯種製作與冷藏降溫', items: [`將湯種材料（粉水比 1:${tzRatio}）於小鍋中攪拌至完全無顆粒。`, '開中小火持續攪拌加熱至 65°C，呈濃稠漩渦紋路狀立即離火。', '趁熱貼面覆蓋保鮮膜防止結皮，完全冷卻後冷藏至少 2 小時（或隔夜）再使用。'] },
+                    { stage: '主麵團攪拌與基礎發酵', items: ['將冷藏降溫後的湯種與主麵團（除奶油外）材料混合，攪打至光滑擴展（湯種麵團初期偏黏屬正常現象，隨筋度建立會逐漸收乾）。', '加入軟化奶油打至完全擴展（透光薄膜），終溫控制在 26–28°C。', '於 28°C、濕度 75% 基礎發酵約 50–60 分鐘至 2 倍大。'] },
+                    { stage: '分割整形與最後發酵', items: ['排氣分割滾圓，鬆弛 15 分鐘後整形入模/烤盤。', '於 32–35°C、濕度 80% 最後發酵約 50–60 分鐘至 2 倍大。'] },
+                    { stage: '入爐烘烤', items: [bakeStepText] }
+                ];
+            } else if (method === 'poolish') {
+                const poolishPct = parseFloat(document.getElementById('bm_poolish_pct')?.value || '30');
+                const poolishYeastPct = parseFloat(document.getElementById('bm_poolish_yeast')?.value || '0.2');
+                const fermentMode = document.getElementById('bm_poolish_ferment')?.value || 'cold';
+                methodLabel = `${poolishPct}%液種法`;
+
+                const flourSplit = splitByRatio(base.flours, poolishPct / 100);
+                const poolishFlourW = bmRound(flourSplit.taken.reduce((s, i) => s + i.weight, 0));
+                const liqSplit = takeLiquidAmount(base.waters, base.milks, poolishFlourW);
+                if (liqSplit.shortage > 0) {
+                    warnings.push(`原配方液體不足以供應 100% 水合液種，已將全部液體用於液種，可視需要補水 ${bmFmt(liqSplit.shortage)}g。`);
+                }
+
+                // 液種酵母：取設定的總粉 %，但不超過總酵母 50%
+                const targetPoolishYeast = bmRound(Math.max(0.2, F * (poolishYeastPct / 100)));
+                const yeastRatio = base.totalYeast > 0 ? Math.min(0.5, targetPoolishYeast / base.totalYeast) : 0;
+                const yeastSplit = splitByRatio(base.yeasts, yeastRatio);
+                const mainOthers = base.others.map(i => ({ name: i.name, weight: i.weight, brand: i.brand, pct: toPct(i.weight) }));
+
+                const poolishItems = [...flourSplit.taken, ...liqSplit.taken, ...yeastSplit.taken];
+                const mainItems = [...flourSplit.remain, ...liqSplit.remainLiquids, ...yeastSplit.remain, ...mainOthers];
+
+                outSections = [
+                    { title: `液種/波蘭種 (${poolishPct}%)`, items: poolishItems },
+                    { title: mainTitle, items: mainItems }
+                ];
+
+                const fermentDesc = fermentMode === 'cold'
+                    ? '室溫發酵約 1 小時見微氣泡後，蓋上保鮮膜移入 4–5°C 冷藏 12–16 小時，至表面佈滿細密氣泡、中央略微凹陷即可使用。'
+                    : '於 26–28°C 室溫發酵約 3–4 小時，至體積膨脹約 2.5–3 倍、表面充滿氣泡即可使用。';
+
+                outSteps = [
+                    { stage: '液種（波蘭種）製作與發酵', items: ['將液種麵粉、等重水（1:1）與微量酵母拌勻至無乾粉。', fermentDesc] },
+                    { stage: '主麵團攪拌與基礎發酵', items: ['將全部發酵完成的液種倒入攪拌缸，加入主麵團（除奶油外）材料打至擴展。', '加入軟化奶油打至完全擴展（薄膜），終溫控制在 26–28°C。', '於 28°C 基礎發酵約 40–50 分鐘至 2 倍大（液種發酵較快，請留意狀態）。'] },
+                    { stage: '分割整形與最後發酵', items: ['排氣分割滾圓，鬆弛 15 分鐘後整形入模/烤盤。', '於 32–35°C、濕度 80% 最後發酵約 50–60 分鐘至 2 倍大。'] },
+                    { stage: '入爐烘烤', items: [bakeStepText] }
+                ];
+            }
+
+            // 附加保留的非麵團區塊（內餡、表面裝飾、包材）
+            base.preservedSections.forEach(s => {
+                outSections.push({
+                    title: s.isPkg ? s.title : buildSectionTitle(s.title, s.count, s.gram),
+                    items: s.items.map(i => ({ name: i.name, weight: i.weight, brand: i.brand, pct: i.pct || '' }))
+                });
+            });
+
+            return { method, methodLabel, sections: outSections, steps: outSteps, warnings };
+        }
+
+        function renderBreadMethodPreview() {
+            bmLastConverted = computeBreadConversion();
+            const warnEl = document.getElementById('bm-warning-msg');
+            const previewEl = document.getElementById('bm-preview-area');
+            if (!bmLastConverted || !previewEl) return;
+
+            if (warnEl) {
+                if (bmLastConverted.warnings.length > 0) {
+                    warnEl.innerHTML = bmLastConverted.warnings.map(w => `<div>⚠️ ${escHtml(w)}</div>`).join('');
+                    warnEl.style.display = 'block';
+                } else {
+                    warnEl.style.display = 'none';
+                }
+            }
+
+            const updateSteps = document.getElementById('bm-update-steps')?.checked;
+            const secHtml = bmLastConverted.sections.map(sec => {
+                const totalW = bmRound(sec.items.reduce((s, i) => s + (parseFloat(i.weight) || 0), 0));
+                const rows = sec.items.map(it => `
+                    <tr>
+                        <td>${escHtml(it.name)}${it.brand ? ` <span class="text-muted small">(${escHtml(it.brand)})</span>` : ''}</td>
+                        <td class="text-end text-muted">${it.pct ? escHtml(it.pct) + '%' : '—'}</td>
+                        <td class="text-end fw-bold">${bmFmt(it.weight)} g</td>
+                    </tr>
+                `).join('');
+                return `
+                    <div class="mb-2">
+                        <div class="fw-bold text-primary small mb-1 d-flex justify-content-between">
+                            <span>🍞 ${escHtml(sec.title)}</span>
+                            <span class="text-muted">小計 ${bmFmt(totalW)}g</span>
+                        </div>
+                        <table class="table table-sm table-bordered bg-white mb-0" style="font-size: 0.84rem;">
+                            <thead class="table-light"><tr><th>食材</th><th class="text-end">佔總粉%</th><th class="text-end">克數</th></tr></thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>
+                `;
+            }).join('');
+
+            const stepsHtml = updateSteps
+                ? bmLastConverted.steps.map(st => `
+                    <div class="mb-2">
+                        <div class="fw-bold text-secondary small mb-1">📋 ${escHtml(st.stage)}</div>
+                        <ol class="mb-0 ps-3 small">${st.items.map(x => `<li>${escHtml(x)}</li>`).join('')}</ol>
+                    </div>
+                `).join('')
+                : '<div class="text-muted small p-2 bg-white rounded border">（已取消勾選同步更新步驟，將保留您原本撰寫的製作步驟）</div>';
+
+            previewEl.innerHTML = `
+                <div class="p-3 rounded border bg-light">
+                    <div class="fw-bold text-dark mb-2">✨ 轉換預覽：<span class="badge bg-primary">${escHtml(bmLastConverted.methodLabel)}</span></div>
+                    <div class="row g-3">
+                        <div class="col-md-6">${secHtml}</div>
+                        <div class="col-md-6">${stepsHtml}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function applyBreadMethodToForm() {
+            if (!bmLastConverted) return;
+            const isTarget = bmTargetRecipeContainer === 'target-recipe-container';
+            const hasBrand = !isTarget;
+            const isRequired = isTarget;
+
+            // 編譯食材並渲染回表單
+            const recipeLines = [];
+            bmLastConverted.sections.forEach(sec => {
+                recipeLines.push(`## ${sec.title}`);
+                sec.items.forEach(it => {
+                    const parts = [it.name];
+                    if (it.pct) parts.push(`${it.pct}%`);
+                    parts.push(`${bmFmt(it.weight)}g`);
+                    if (hasBrand && it.brand) parts.push(`(${it.brand})`);
+                    recipeLines.push(parts.join(' | '));
+                });
+            });
+            parseAndRenderRecipe(recipeLines.join('\n'), bmTargetRecipeContainer, hasBrand, isRequired);
+
+            // 若有勾選，同步更新分階段製作步驟
+            const updateSteps = document.getElementById('bm-update-steps')?.checked;
+            if (updateSteps && bmTargetStepsContainer) {
+                const stepLines = [];
+                bmLastConverted.steps.forEach(st => {
+                    stepLines.push(`## ${st.stage}`);
+                    st.items.forEach((txt, i) => stepLines.push(`${i + 1}. ${txt}`));
+                });
+                parseAndRenderSteps(stepLines.join('\n'), bmTargetStepsContainer);
+            }
+
+            // 若在經典食譜管理且勾選標註版本名稱
+            const updateVersion = isTarget && document.getElementById('bm-update-version')?.checked;
+            if (updateVersion) {
+                const verInput = document.getElementById('recipe_version_name');
+                if (verInput) {
+                    const cur = verInput.value.trim().replace(/(?:\s*[-–]\s*)?(?:直接法|\d+%中種法|中種法|湯種法\(1:\d+\)|湯種法|\d+%液種法|液種法)$/g, '').trim();
+                    verInput.value = cur && cur !== '經典原味' ? `${cur}-${bmLastConverted.methodLabel}` : bmLastConverted.methodLabel;
+                    updateCombinedRecipeName();
+                }
+            }
+
+            const modalEl = document.getElementById('breadMethodModal');
+            if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).hide();
         }
     </script>
 </body>
