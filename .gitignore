@@ -208,3 +208,7 @@ __marimo__/
 
 # Google Apps Script Backend
 db.gs
+
+# macOS
+.DS_Store
+**/.DS_Store

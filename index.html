@@ -321,10 +321,14 @@
             <div class="tab-pane fade show active" id="tab-recipe" role="tabpanel">
                 <div class="card mb-4 border shadow-sm" id="admin-recipe-section">
                     <div
-                        class="card-header bg-white py-3 border-bottom-0 d-flex justify-content-between align-items-center">
+                        class="card-header bg-white py-3 border-bottom-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <h5 class="card-title mb-0 text-primary fw-bold">📝 經典原始食譜管理 (Master Recipe)</h5>
-                        <button class="btn btn-sm btn-outline-success auth-only" type="button"
-                            onclick="showMainTab('tab-experiment-btn')">🧪 前往實驗紀錄</button>
+                        <div class="d-flex gap-1 flex-wrap">
+                            <button class="btn btn-sm btn-primary auth-only" type="button"
+                                onclick="openRecipeImportModal()" title="上傳食譜截圖或貼上食譜文字，自動辨識填入表單">✨ 匯入截圖 / 文字</button>
+                            <button class="btn btn-sm btn-outline-success auth-only" type="button"
+                                onclick="showMainTab('tab-experiment-btn')">🧪 前往實驗紀錄</button>
+                        </div>
                     </div>
 
                     <div id="masterRecipeBody">
@@ -903,6 +907,43 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-primary btn-sm" data-bs-dismiss="modal">我知道了</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ✨ 匯入食譜截圖 / 文字 Modal -->
+    <div class="modal fade" id="recipeImportModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title fw-bold text-primary">✨ 匯入食譜截圖 / 文字自動填表</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3 p-3 rounded border bg-light">
+                        <label class="form-label fw-bold small text-dark mb-1">📷 上傳食譜截圖 / 拍照（最多 4 張，電腦版也可直接 Ctrl+V 貼上圖片）</label>
+                        <input type="file" class="form-control form-control-sm" id="import-recipe-images" accept="image/*" multiple onchange="handleImportImageFiles(this.files)">
+                        <div id="import-image-previews" class="d-flex flex-wrap gap-2 mt-2"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-dark mb-1">📝 貼上食譜文字（可單獨使用，或搭配上方截圖補充說明）</label>
+                        <textarea class="form-control form-control-sm" id="import-recipe-text" rows="5" placeholder="例如：&#10;芋頭酥（12顆）&#10;【油皮】&#10;中筋麵粉 120g&#10;無水奶油 42g&#10;水 55g&#10;【做法】&#10;1. 將油皮材料揉成團鬆弛 30 分鐘&#10;2. 180/170度 烘烤 25 分鐘"></textarea>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <button type="button" class="btn btn-primary btn-sm flex-grow-1 fw-bold" id="btn-parse-ai" onclick="parseRecipeWithAI()">🤖 AI 智慧辨識（支援截圖 + 文字）</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm flex-grow-1 fw-bold" id="btn-parse-local" onclick="parseRecipeTextLocally()">⚡ 快速純文字解析（免 API Key）</button>
+                    </div>
+
+                    <div id="import-status-msg" class="alert py-2 small mb-3" style="display: none;"></div>
+                    <div id="import-preview-area" style="display: none;"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetRecipeImportModal()">🗑️ 清空重來</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-success btn-sm fw-bold" id="btn-apply-imported-recipe" onclick="applyImportedRecipeToForm()" disabled>✅ 一鍵帶入食譜表單</button>
                 </div>
             </div>
         </div>
@@ -4607,6 +4648,424 @@
             requestScreenWakeLock();
         } else {
             updateWakeLockButtonUI(false);
+        }
+
+        // ====== ✨ 食譜截圖 / 文字匯入與自動填表 ======
+        let importedImagesPayload = []; // [{ mimeType, data, dataUrl }]
+        let lastParsedImportRecipe = null;
+
+        function openRecipeImportModal() {
+            const modalEl = document.getElementById('recipeImportModal');
+            if (modalEl) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            }
+        }
+
+        function resetRecipeImportModal() {
+            importedImagesPayload = [];
+            lastParsedImportRecipe = null;
+            const fileInput = document.getElementById('import-recipe-images');
+            if (fileInput) fileInput.value = '';
+            const textInput = document.getElementById('import-recipe-text');
+            if (textInput) textInput.value = '';
+            renderImportImagePreviews();
+            setImportStatus('', '');
+            const preview = document.getElementById('import-preview-area');
+            if (preview) { preview.style.display = 'none'; preview.innerHTML = ''; }
+            const applyBtn = document.getElementById('btn-apply-imported-recipe');
+            if (applyBtn) applyBtn.disabled = true;
+        }
+
+        function setImportStatus(type, msg) {
+            const el = document.getElementById('import-status-msg');
+            if (!el) return;
+            if (!msg) {
+                el.style.display = 'none';
+                el.innerText = '';
+                return;
+            }
+            el.className = `alert alert-${type} py-2 small mb-3`;
+            el.innerText = msg;
+            el.style.display = 'block';
+        }
+
+        function compressImageToBase64(file, maxDim = 1280, quality = 0.82) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('讀取圖片失敗'));
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('載入圖片失敗'));
+                    img.onload = () => {
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+                            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, w, h);
+                        ctx.drawImage(img, 0, 0, w, h);
+                        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                        const base64Data = dataUrl.split(',')[1];
+                        resolve({ mimeType: 'image/jpeg', data: base64Data, dataUrl });
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleImportImageFiles(fileList) {
+            if (!fileList || fileList.length === 0) return;
+            const remaining = 4 - importedImagesPayload.length;
+            if (remaining <= 0) {
+                setImportStatus('warning', '最多可同時上傳 4 張食譜截圖。');
+                return;
+            }
+            const files = Array.from(fileList).slice(0, remaining);
+            setImportStatus('info', '⏳ 正在壓縮並載入圖片...');
+            try {
+                for (const file of files) {
+                    if (!file.type.startsWith('image/')) continue;
+                    const compressed = await compressImageToBase64(file);
+                    importedImagesPayload.push(compressed);
+                }
+                renderImportImagePreviews();
+                setImportStatus('', '');
+            } catch (err) {
+                setImportStatus('danger', '⚠️ 圖片處理失敗：' + err.message);
+            }
+            const fileInput = document.getElementById('import-recipe-images');
+            if (fileInput) fileInput.value = '';
+        }
+
+        function removeImportImage(idx) {
+            importedImagesPayload.splice(idx, 1);
+            renderImportImagePreviews();
+        }
+
+        function renderImportImagePreviews() {
+            const wrap = document.getElementById('import-image-previews');
+            if (!wrap) return;
+            if (importedImagesPayload.length === 0) {
+                wrap.innerHTML = '';
+                return;
+            }
+            wrap.innerHTML = importedImagesPayload.map((img, i) => `
+                <div class="position-relative border rounded overflow-hidden bg-white" style="width: 84px; height: 84px;">
+                    <img src="${img.dataUrl}" alt="截圖 ${i + 1}" style="width: 100%; height: 100%; object-fit: cover;">
+                    <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0 py-0 px-1" style="font-size: 0.7rem; line-height: 1.2;" onclick="removeImportImage(${i})" title="移除圖片">×</button>
+                </div>
+            `).join('');
+        }
+
+        // 支援在匯入視窗直接 Ctrl+V 貼上截圖
+        document.addEventListener('paste', function (e) {
+            const modalEl = document.getElementById('recipeImportModal');
+            if (!modalEl || !modalEl.classList.contains('show')) return;
+            const items = e.clipboardData && e.clipboardData.items ? Array.from(e.clipboardData.items) : [];
+            const imageFiles = items.filter(it => it.type && it.type.startsWith('image/')).map(it => it.getAsFile()).filter(Boolean);
+            if (imageFiles.length > 0) {
+                e.preventDefault();
+                handleImportImageFiles(imageFiles);
+            }
+        });
+
+        async function parseRecipeWithAI() {
+            const text = (document.getElementById('import-recipe-text')?.value || '').trim();
+            if (!text && importedImagesPayload.length === 0) {
+                setImportStatus('warning', '請先上傳食譜截圖，或貼上食譜文字！');
+                return;
+            }
+
+            const btn = document.getElementById('btn-parse-ai');
+            const origText = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = '⏳ AI 辨識解析中...';
+            setImportStatus('info', '🤖 正在透過 Gemini AI 辨識食譜成分、比例、烤溫與分階段步驟，請稍候幾秒...');
+
+            try {
+                const payload = {
+                    action: 'parse_recipe_ai',
+                    text: text,
+                    images: importedImagesPayload.map(img => ({ mimeType: img.mimeType, data: img.data }))
+                };
+                const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+                const result = await res.json();
+                if (result.status !== 'success' || !result.recipe) {
+                    setImportStatus('danger', '⚠️ AI 辨識失敗：' + (result.message || '未知錯誤'));
+                    return;
+                }
+                lastParsedImportRecipe = normalizeImportedRecipe(result.recipe);
+                renderImportPreview(lastParsedImportRecipe);
+                setImportStatus('success', '✅ AI 辨識完成！請確認下方預覽內容，點選「一鍵帶入食譜表單」即可自動填寫。');
+            } catch (err) {
+                setImportStatus('danger', '⚠️ 連線失敗：' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = origText;
+            }
+        }
+
+        // 免 API Key 快速純文字規則解析
+        function parseRecipeTextLocally() {
+            const rawText = (document.getElementById('import-recipe-text')?.value || '').trim();
+            if (!rawText) {
+                setImportStatus('warning', '快速純文字解析需要貼上食譜文字；若要辨識截圖請點選「🤖 AI 智慧辨識」。');
+                return;
+            }
+
+            const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            let mainName = '';
+            let versionName = '經典原味';
+            let tempUp = '';
+            let tempDown = '';
+            let bakeTime = '';
+            const sections = [];
+            const steps = [];
+
+            let mode = 'ingredients'; // 'ingredients' | 'steps'
+            let currentSection = null;
+            let currentStage = null;
+
+            const ensureSection = (title = '主麵團') => {
+                if (!currentSection) {
+                    currentSection = { title, count: '', gram: '', items: [] };
+                    sections.push(currentSection);
+                }
+                return currentSection;
+            };
+            const ensureStage = (stage = '製作步驟') => {
+                if (!currentStage) {
+                    currentStage = { stage, items: [] };
+                    steps.push(currentStage);
+                }
+                return currentStage;
+            };
+
+            lines.forEach((line, idx) => {
+                // 偵測上下火與時間（例如 180/170度 25分鐘、上火180下火170、180°C 烤20分）
+                const dualTemp = line.match(/(?:上火\s*)?(\d{2,3})\s*[\/／]\s*(?:下火\s*)?(\d{2,3})\s*(?:度|°C|℃|C)/i)
+                    || line.match(/上火\s*(\d{2,3})\D+下火\s*(\d{2,3})/);
+                if (dualTemp) {
+                    if (!tempUp) tempUp = dualTemp[1];
+                    if (!tempDown) tempDown = dualTemp[2];
+                } else {
+                    const singleTemp = line.match(/(?:烤溫|溫度|預熱|烘烤)?\s*(\d{3})\s*(?:度|°C|℃)/i);
+                    if (singleTemp && !tempUp) {
+                        tempUp = singleTemp[1];
+                        tempDown = singleTemp[1];
+                    }
+                }
+                const timeMatch = line.match(/(?:烤|烘烤|時間)?\s*(\d{1,3}(?:\s*[-~～]\s*\d{1,3})?)\s*(?:分鐘|分|min)/i);
+                if (timeMatch && !bakeTime && /烤|爐|溫度|度|°C|℃|時間/i.test(line)) {
+                    bakeTime = timeMatch[1].replace(/\s+/g, '');
+                }
+
+                // 切換至步驟模式
+                if (/^(?:[#【\[★●◆]*\s*)?(?:做法|作法|製作步驟|步驟|流程|方法)(?:\s*[】\]：:])?$/i.test(line)) {
+                    mode = 'steps';
+                    return;
+                }
+
+                // 區塊標題偵測：【油皮】、[內餡]、## 主麵團、油酥：
+                const bracketHeader = line.match(/^(?:##\s*|【|\[|《)([^】\]》]+)(?:】|\]|》)?[：:]?$/);
+                const colonHeader = line.match(/^([^\d\s:：]{2,14})[：:]$/);
+                if (bracketHeader || colonHeader) {
+                    const hTitle = (bracketHeader ? bracketHeader[1] : colonHeader[1]).trim();
+                    if (/做法|作法|步驟|流程/.test(hTitle)) {
+                        mode = 'steps';
+                        currentStage = { stage: hTitle, items: [] };
+                        steps.push(currentStage);
+                    } else if (mode === 'steps') {
+                        currentStage = { stage: hTitle, items: [] };
+                        steps.push(currentStage);
+                    } else {
+                        const spec = parseSectionTitleSpec(hTitle);
+                        currentSection = { title: spec.name, count: spec.count, gram: spec.gram, items: [] };
+                        sections.push(currentSection);
+                    }
+                    return;
+                }
+
+                // 步驟列偵測（1. / 1、/ ① ）
+                const numberedStep = line.match(/^(?:\d+[.、\)]|[①②③④⑤⑥⑦⑧⑨⑩])\s*(.+)$/);
+                if (mode === 'steps' || (numberedStep && numberedStep[1].length >= 8 && !/\d+\s*(?:g|克|ml|%)$/i.test(line))) {
+                    mode = 'steps';
+                    ensureStage().items.push(numberedStep ? numberedStep[1].trim() : line);
+                    return;
+                }
+
+                // 食材列偵測（名稱 + 重量 / 百分比）
+                const ingMatch = line.match(/^[\-\*•·\s]*([^\d]+?)\s*[:：]?\s*(?:(\d+(?:\.\d+)?)\s*%\s*)?(\d+(?:\.\d+)?)\s*(g|克|ml|cc|顆|個|大匙|小匙|茶匙|匙|片|張)?\s*$/i);
+                if (ingMatch) {
+                    let name = ingMatch[1].trim();
+                    const pct = ingMatch[2] || '';
+                    let weight = ingMatch[3] || '';
+                    const unit = (ingMatch[4] || '').toLowerCase();
+                    if (unit && unit !== 'g' && unit !== '克' && unit !== 'ml' && unit !== 'cc') {
+                        name = `${name}(${weight}${ingMatch[4]})`;
+                        if ((unit === '顆' || unit === '個') && /蛋/.test(name)) {
+                            weight = String(Math.round(parseFloat(weight) * 50));
+                        }
+                    }
+                    ensureSection().items.push({ name, pct, weight });
+                    return;
+                }
+
+                // 第一行無克數文字視為食譜名稱
+                if (idx === 0 && !mainName) {
+                    const parsed = parseRecipeFullName(line.replace(/[（(][^）)]*[）)]/g, '').trim());
+                    mainName = parsed.mainName || line;
+                    versionName = parsed.versionName || '經典原味';
+                }
+            });
+
+            const parsedRecipe = normalizeImportedRecipe({
+                main_name: mainName || '匯入食譜',
+                version_name: versionName,
+                temp_up: tempUp,
+                temp_down: tempDown,
+                bake_time: bakeTime,
+                sections: sections.filter(s => s.items.length > 0),
+                steps: steps.filter(s => s.items.length > 0)
+            });
+
+            if (parsedRecipe.sections.length === 0 && parsedRecipe.steps.length === 0) {
+                setImportStatus('warning', '無法從這段文字辨識出食材或步驟，建議改用「🤖 AI 智慧辨識」解析更精準！');
+                return;
+            }
+
+            lastParsedImportRecipe = parsedRecipe;
+            renderImportPreview(lastParsedImportRecipe);
+            setImportStatus('success', '⚡ 快速解析完成！請確認下方預覽內容，點選「一鍵帶入食譜表單」即可自動填寫。');
+        }
+
+        function normalizeImportedRecipe(raw) {
+            const r = raw || {};
+            const sections = Array.isArray(r.sections) ? r.sections.map(s => ({
+                title: (s.title || '主麵團').toString().trim(),
+                count: s.count !== undefined && s.count !== null ? String(s.count).trim() : '',
+                gram: s.gram !== undefined && s.gram !== null ? String(s.gram).trim() : '',
+                items: Array.isArray(s.items) ? s.items.map(it => ({
+                    name: (it.name || '').toString().trim(),
+                    pct: it.pct !== undefined && it.pct !== null ? String(it.pct).replace('%', '').trim() : '',
+                    weight: it.weight !== undefined && it.weight !== null ? String(it.weight).replace(/g$/i, '').trim() : ''
+                })).filter(it => it.name) : []
+            })).filter(s => s.items.length > 0) : [];
+
+            const steps = Array.isArray(r.steps) ? r.steps.map(st => ({
+                stage: (st.stage || '製作步驟').toString().trim(),
+                items: Array.isArray(st.items) ? st.items.map(x => String(x || '').replace(/^\d+[.、\)]\s*/, '').trim()).filter(Boolean) : []
+            })).filter(st => st.items.length > 0) : [];
+
+            return {
+                main_name: (r.main_name || '').toString().trim(),
+                version_name: (r.version_name || '經典原味').toString().trim(),
+                temp_up: r.temp_up !== undefined && r.temp_up !== null ? String(r.temp_up).replace(/[^0-9.]/g, '') : '',
+                temp_down: r.temp_down !== undefined && r.temp_down !== null ? String(r.temp_down).replace(/[^0-9.]/g, '') : '',
+                bake_time: r.bake_time !== undefined && r.bake_time !== null ? String(r.bake_time).replace(/分鐘|分/g, '').trim() : '',
+                sections,
+                steps
+            };
+        }
+
+        function renderImportPreview(recipe) {
+            const area = document.getElementById('import-preview-area');
+            const applyBtn = document.getElementById('btn-apply-imported-recipe');
+            if (!area) return;
+
+            const secHtml = recipe.sections.map(sec => {
+                const headerTitle = buildSectionTitle(sec.title, sec.count, sec.gram);
+                const rows = sec.items.map(it => `
+                    <tr>
+                        <td>${escHtml(it.name)}</td>
+                        <td class="text-end text-muted">${it.pct ? escHtml(it.pct) + '%' : '—'}</td>
+                        <td class="text-end fw-bold">${it.weight ? escHtml(it.weight) + ' g' : '—'}</td>
+                    </tr>
+                `).join('');
+                return `
+                    <div class="mb-2">
+                        <div class="fw-bold text-primary small mb-1">🍞 ${escHtml(headerTitle)}</div>
+                        <table class="table table-sm table-bordered bg-white mb-0" style="font-size: 0.85rem;">
+                            <thead class="table-light"><tr><th>食材</th><th class="text-end">%</th><th class="text-end">克數</th></tr></thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>
+                `;
+            }).join('') || '<div class="text-muted small">（未辨識到食材清單）</div>';
+
+            const stepsHtml = recipe.steps.map(st => `
+                <div class="mb-2">
+                    <div class="fw-bold text-secondary small mb-1">📋 ${escHtml(st.stage)}</div>
+                    <ol class="mb-0 ps-3 small">${st.items.map(x => `<li>${escHtml(x)}</li>`).join('')}</ol>
+                </div>
+            `).join('') || '<div class="text-muted small">（未辨識到製作步驟）</div>';
+
+            area.innerHTML = `
+                <div class="p-3 rounded border bg-light">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-1">
+                        <div class="fw-bold text-dark">
+                            預覽：${escHtml(recipe.main_name || '未命名食譜')}
+                            <span class="badge bg-primary-subtle text-primary border ms-1">${escHtml(recipe.version_name || '經典原味')}</span>
+                        </div>
+                        <div class="small text-muted">
+                            🔥 上火 ${escHtml(recipe.temp_up || '—')}°C / 下火 ${escHtml(recipe.temp_down || '—')}°C ｜ ⏱️ ${escHtml(recipe.bake_time || '—')} 分鐘
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">${secHtml}</div>
+                        <div class="col-md-6">${stepsHtml}</div>
+                    </div>
+                </div>
+            `;
+            area.style.display = 'block';
+            if (applyBtn) applyBtn.disabled = false;
+        }
+
+        function applyImportedRecipeToForm() {
+            if (!lastParsedImportRecipe) return;
+            const r = lastParsedImportRecipe;
+
+            document.getElementById('recipe_main_name').value = r.main_name || '';
+            document.getElementById('recipe_version_name').value = r.version_name || '經典原味';
+            updateCombinedRecipeName();
+
+            // 編譯食材區塊並渲染至 #target-recipe-container
+            const recipeLines = [];
+            r.sections.forEach(sec => {
+                const fullTitle = buildSectionTitle(sec.title, sec.count, sec.gram);
+                recipeLines.push(`## ${fullTitle}`);
+                sec.items.forEach(it => {
+                    const parts = [it.name];
+                    if (it.pct) parts.push(`${it.pct}%`);
+                    if (it.weight) parts.push(`${it.weight}g`);
+                    recipeLines.push(parts.join(' | '));
+                });
+            });
+            parseAndRenderRecipe(recipeLines.join('\n'), 'target-recipe-container', false, true);
+
+            // 編譯製作步驟並渲染至 #target-steps-container
+            const stepLines = [];
+            r.steps.forEach(st => {
+                stepLines.push(`## ${st.stage}`);
+                st.items.forEach((txt, i) => stepLines.push(`${i + 1}. ${txt}`));
+            });
+            parseAndRenderSteps(stepLines.join('\n'), 'target-steps-container');
+
+            document.getElementById('target_temp_up').value = r.temp_up || '';
+            document.getElementById('target_temp_down').value = r.temp_down || '';
+            document.getElementById('target_time').value = r.bake_time || '';
+
+            const modalEl = document.getElementById('recipeImportModal');
+            if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+            showMainTab('tab-recipe-btn');
+            alert('✅ 已將食譜內容自動帶入表單！確認無誤後，請點擊下方「💾 建立/更新原始配方至資料庫」儲存。');
         }
     </script>
 </body>
