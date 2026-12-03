@@ -44,10 +44,15 @@
         }
 
         .autocomplete-list {
-            max-height: 200px;
+            top: 100%;
+            left: 0;
+            right: 0;
+            margin-top: 4px;
+            max-height: 260px;
             overflow-y: auto;
-            z-index: 1000;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            z-index: 1055;
+            background-color: #fff;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
         }
 
         .accordion-button:not(.collapsed) {
@@ -138,13 +143,17 @@
             background-color: #fff !important;
         }
 
-        /* 拖拉排序樣式 */
+        /* 拖拉排序樣式（同時支援電腦滑鼠與手機 App 觸控拖拉） */
         .drag-handle {
             cursor: grab;
             display: flex;
             align-items: center;
             justify-content: center;
             user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            min-width: 28px;
+            min-height: 28px;
             height: 100%;
             font-size: 1.1rem;
         }
@@ -155,10 +164,10 @@
 
         .recipe-row.dragging,
         .step-row.dragging {
-            opacity: 0.5;
-            background-color: #f1f3f5;
-            border: 1px dashed #ced4da;
-            border-radius: 4px;
+            opacity: 0.65;
+            background-color: #e7f1ff;
+            border: 1px dashed #0d6efd;
+            border-radius: 6px;
         }
 
         body:not(.logged-in) .drag-handle {
@@ -333,36 +342,40 @@
 
                     <div id="masterRecipeBody">
                         <div class="card-body pt-0">
-                            <div class="mb-4 position-relative">
+                            <div class="mb-4">
                                 <div class="row g-2">
                                     <div class="col-md-6">
                                         <label class="form-label text-muted small mb-1 fw-bold">主品項名稱 (搜尋或建立，如
                                             芋頭酥)</label>
-                                        <div class="input-group">
-                                            <input type="text" class="form-control" id="recipe_main_name"
-                                                placeholder="點擊或輸入搜尋食譜，例如: 芋頭酥" autocomplete="off"
-                                                oninput="updateCombinedRecipeName()">
-                                            <button type="button" class="btn btn-outline-secondary"
-                                                id="btn-browse-recipes" onclick="toggleBrowseAllRecipes()"
-                                                title="瀏覽全部食譜">🔍 全部</button>
+                                        <div class="position-relative" id="main-name-search-wrap">
+                                            <div class="input-group">
+                                                <input type="text" class="form-control" id="recipe_main_name"
+                                                    placeholder="點擊或輸入搜尋食譜，例如: 芋頭酥" autocomplete="off"
+                                                    oninput="updateCombinedRecipeName()">
+                                                <button type="button" class="btn btn-outline-secondary"
+                                                    id="btn-browse-recipes" onclick="toggleBrowseAllRecipes()"
+                                                    title="瀏覽全部食譜">🔍 全部</button>
+                                            </div>
+                                            <div id="autocomplete-results"
+                                                class="list-group position-absolute w-100 autocomplete-list"
+                                                style="display: none;"></div>
                                         </div>
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label text-muted small mb-1 fw-bold">版本名稱 (如 經典原味, 減糖30%,
                                             芝麻酥)</label>
-                                        <div class="input-group">
-                                            <input type="text" class="form-control" id="recipe_version_name"
-                                                placeholder="例如: 經典原味" autocomplete="off"
-                                                oninput="updateCombinedRecipeName()">
-                                            <button type="button" class="btn btn-outline-danger"
-                                                onclick="clearAllRecipeFields()" title="清除所有欄位">🗑️ 清除</button>
+                                        <div class="position-relative" id="version-name-search-wrap">
+                                            <div class="input-group">
+                                                <input type="text" class="form-control" id="recipe_version_name"
+                                                    placeholder="例如: 經典原味" autocomplete="off"
+                                                    oninput="updateCombinedRecipeName()">
+                                                <button type="button" class="btn btn-outline-danger"
+                                                    onclick="clearAllRecipeFields()" title="清除所有欄位">🗑️ 清除</button>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
                                 <input type="hidden" id="recipe_name">
-                                <div id="autocomplete-results"
-                                    class="list-group position-absolute w-100 autocomplete-list"
-                                    style="display: none; z-index: 1050;"></div>
                             </div>
 
                             <div class="mb-3 p-3 bg-light rounded border">
@@ -986,6 +999,32 @@
                         </div>
                     </div>
 
+                    <!-- 顆數與總麵團克數合併計算區 -->
+                    <div class="p-2 px-3 rounded border bg-white mb-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                            <label class="form-label fw-bold small text-secondary mb-0">⚖️ 麵團總顆數與單顆克數（所有種麵＋主麵團合計一起算）</label>
+                            <span class="badge bg-primary-subtle text-primary border" id="bm_target_total_badge"></span>
+                        </div>
+                        <div class="row g-2 align-items-center">
+                            <div class="col-5 col-md-4">
+                                <div class="input-group input-group-sm">
+                                    <input type="number" step="1" min="1" class="form-control text-center" id="bm_target_count" placeholder="顆數(選填)" oninput="renderBreadMethodPreview()">
+                                    <span class="input-group-text">顆</span>
+                                </div>
+                            </div>
+                            <div class="col-5 col-md-4">
+                                <div class="input-group input-group-sm">
+                                    <input type="number" step="0.1" min="1" class="form-control text-center" id="bm_target_gram" placeholder="單顆g數(選填)" oninput="renderBreadMethodPreview()">
+                                    <span class="input-group-text">g/顆</span>
+                                </div>
+                            </div>
+                            <div class="col-2 col-md-4 text-end">
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size: 0.78rem;" onclick="resetBreadMethodTargetScale()" title="恢復依原配方總重計算">還原原重</button>
+                            </div>
+                        </div>
+                        <div class="text-muted mt-1" style="font-size: 0.75rem;">💡 同時填寫「顆數」與「單顆克數」時，會將<strong>種麵＋主麵團</strong>等比例縮放，讓合計總重剛好等於「顆數 × 單顆克數」。</div>
+                    </div>
+
                     <!-- 參數微調區 -->
                     <div id="bm-params-area" class="p-3 rounded border bg-light mb-3"></div>
 
@@ -1163,8 +1202,12 @@
         const browseRecipesBtn = document.getElementById('btn-browse-recipes');
         const autocompleteResults = document.getElementById('autocomplete-results');
 
-        // 顯示自動完成選單
+        // 顯示自動完成選單（自動對齊目前操作的輸入框正下方，手機與電腦皆準確）
         function showAutocomplete(val, filterByMainOnly = false) {
+            const targetWrap = document.getElementById(filterByMainOnly ? 'version-name-search-wrap' : 'main-name-search-wrap');
+            if (targetWrap && autocompleteResults.parentElement !== targetWrap) {
+                targetWrap.appendChild(autocompleteResults);
+            }
             autocompleteResults.innerHTML = '';
             const keyword = (val || '').trim().toLowerCase();
             let matches = dbRecipes;
@@ -1302,7 +1345,70 @@
                     badge.innerText = '';
                 }
             }
+            const editor = sec.closest('#target-recipe-container, #actual-recipe-container');
+            if (editor) updateCombinedDoughSummary(editor.id);
         }
+
+        // 麵包多區塊（中種/湯種/液種 + 主麵團）即時合計總克數與每顆克數顯示
+        function updateCombinedDoughSummary(containerId) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            let bar = container.querySelector('.combined-dough-summary');
+
+            const doughSections = [];
+            let count = 0;
+            let gram = 0;
+            container.querySelectorAll('.recipe-section').forEach(sec => {
+                const title = sec.querySelector('.section-title-name')?.value?.trim() || '';
+                if (!title || title.includes('包材') || title.includes('📦')) return;
+                if (typeof BM_DOUGH_SEC_MATCH !== 'undefined' && BM_DOUGH_SEC_MATCH.test(title)) {
+                    let secSum = 0;
+                    sec.querySelectorAll('.recipe-row .ing-weight').forEach(inp => {
+                        const w = parseFloat(inp.value);
+                        if (!isNaN(w) && w > 0) secSum += w;
+                    });
+                    const c = parseFloat(sec.querySelector('.section-title-count')?.value);
+                    const g = parseFloat(sec.querySelector('.section-title-gram')?.value);
+                    if (!isNaN(c) && c > 0 && count === 0) count = c;
+                    if (!isNaN(g) && g > 0 && gram === 0) gram = g;
+                    doughSections.push({ title, sum: Math.round(secSum * 10) / 10 });
+                }
+            });
+
+            if (doughSections.length < 2) {
+                if (bar) bar.remove();
+                return;
+            }
+
+            const totalSum = Math.round(doughSections.reduce((s, d) => s + d.sum, 0) * 10) / 10;
+            const breakdown = doughSections.map(d => `${escHtml(d.title)} ${d.sum}g`).join(' + ');
+            let pieceInfo = '';
+            if (count > 0 && gram > 0) {
+                const targetTotal = Math.round(count * gram * 10) / 10;
+                const avg = Math.round((totalSum / count) * 10) / 10;
+                pieceInfo = ` ｜ 目標 ${count}顆 × ${gram}g = ${targetTotal}g（實際約 ${avg}g/顆）`;
+            } else if (count > 0 && totalSum > 0) {
+                const avg = Math.round((totalSum / count) * 10) / 10;
+                pieceInfo = ` ｜ 共 ${count} 顆（約 ${avg}g/顆）`;
+            }
+
+            if (!bar) {
+                bar = document.createElement('div');
+                bar.className = 'combined-dough-summary alert alert-info py-2 px-3 mb-2 small d-flex flex-wrap justify-content-between align-items-center gap-1';
+                container.appendChild(bar);
+            }
+            bar.innerHTML = `
+                <span><strong>🍞 麵團合計總重：${totalSum}g</strong> <span class="text-muted">(${breakdown})</span></span>
+                ${pieceInfo ? `<span class="fw-bold text-primary">${pieceInfo}</span>` : ''}
+            `;
+        }
+
+        document.addEventListener('input', function (e) {
+            if (e.target.classList.contains('ing-weight') || e.target.classList.contains('section-title-name') || e.target.classList.contains('section-title-count') || e.target.classList.contains('section-title-gram')) {
+                const editor = e.target.closest('#target-recipe-container, #actual-recipe-container');
+                if (editor) updateCombinedDoughSummary(editor.id);
+            }
+        });
 
         // 新增配方區塊 (支援食材區塊與包材區塊)
         function addRecipeSection(containerId, hasBrand, isRequired, title = '主麵團') {
@@ -1408,6 +1514,75 @@
             }, { offset: Number.NEGATIVE_INFINITY }).element;
         }
 
+        // 手機 / 平板觸控拖拉排序（解決行動裝置 PWA / 瀏覽器不支援 HTML5 dragstart 的問題）
+        function bindTouchDragReorder(handle, row, itemSelector, containerSelector, onDrop) {
+            if (!handle || !row) return;
+            let isTouchDragging = false;
+            let rootEditor = null;
+
+            handle.addEventListener('touchstart', (e) => {
+                if (!document.body.classList.contains('logged-in')) return;
+                if (e.touches.length !== 1) return;
+                isTouchDragging = true;
+                row.classList.add('dragging');
+                rootEditor = row.closest('#target-recipe-container, #actual-recipe-container, #target-steps-container, #actual-steps-container');
+                e.preventDefault();
+            }, { passive: false });
+
+            handle.addEventListener('touchmove', (e) => {
+                if (!isTouchDragging || e.touches.length !== 1) return;
+                e.preventDefault();
+                const touch = e.touches[0];
+                const clientY = touch.clientY;
+                const clientX = touch.clientX;
+
+                // 接近螢幕上下緣時自動捲動畫面
+                const edgeThreshold = 60;
+                if (clientY < edgeThreshold) {
+                    window.scrollBy(0, -10);
+                } else if (clientY > window.innerHeight - edgeThreshold) {
+                    window.scrollBy(0, 10);
+                }
+
+                // 尋找手指目前所在的清單容器（支援同編輯器內跨區塊拖拉）
+                let targetContainer = row.parentElement;
+                const elUnderFinger = document.elementFromPoint(clientX, clientY);
+                if (elUnderFinger) {
+                    const candidate = elUnderFinger.closest(containerSelector);
+                    if (candidate && (!rootEditor || rootEditor.contains(candidate))) {
+                        targetContainer = candidate;
+                    }
+                }
+                if (!targetContainer) return;
+
+                const siblings = [...targetContainer.querySelectorAll(`${itemSelector}:not(.dragging)`)];
+                const afterEl = siblings.reduce((closest, child) => {
+                    const box = child.getBoundingClientRect();
+                    const offset = clientY - box.top - box.height / 2;
+                    if (offset < 0 && offset > closest.offset) {
+                        return { offset, element: child };
+                    }
+                    return closest;
+                }, { offset: Number.NEGATIVE_INFINITY }).element;
+
+                if (afterEl == null) {
+                    targetContainer.appendChild(row);
+                } else if (afterEl !== row) {
+                    targetContainer.insertBefore(row, afterEl);
+                }
+            }, { passive: false });
+
+            const finishTouchDrag = () => {
+                if (!isTouchDragging) return;
+                isTouchDragging = false;
+                row.classList.remove('dragging');
+                if (typeof onDrop === 'function') onDrop(row);
+            };
+
+            handle.addEventListener('touchend', finishTouchDrag);
+            handle.addEventListener('touchcancel', finishTouchDrag);
+        }
+
         // 新增配方列 (isRequired 用來區分原始配方和實驗配方是否必填)
         function addRecipeRow(sectionId, hasBrand, isRequired, name = '', pct = '', weight = '', brand = '') {
             const sec = document.getElementById(sectionId);
@@ -1451,7 +1626,7 @@
                 row.removeAttribute('draggable');
             });
 
-            // 限制僅能透過拖拉把手觸發 drag
+            // 限制僅能透過拖拉把手觸發 drag（並同時綁定手機觸控拖拉）
             const handle = row.querySelector('.drag-handle');
             if (handle) {
                 handle.addEventListener('mousedown', () => {
@@ -1459,6 +1634,12 @@
                 });
                 handle.addEventListener('mouseup', () => {
                     row.removeAttribute('draggable');
+                });
+                bindTouchDragReorder(handle, row, '.recipe-row', '.section-rows-container', () => {
+                    const editor = row.closest('#target-recipe-container, #actual-recipe-container');
+                    if (editor && typeof updateCombinedDoughSummary === 'function') {
+                        updateCombinedDoughSummary(editor.id);
+                    }
                 });
             }
 
@@ -1610,6 +1791,7 @@
                 }
                 addRecipeRow(currentSectionId, hasBrand, isRequired, name, pct, weight, brand);
             });
+            updateCombinedDoughSummary(containerId);
         }
 
         // ====== 📋 製作步驟（分階段與步驟）管理與檢視工具 ======
@@ -1871,6 +2053,11 @@
             if (handle) {
                 handle.addEventListener('mousedown', () => row.setAttribute('draggable', 'true'));
                 handle.addEventListener('mouseup', () => row.removeAttribute('draggable'));
+                bindTouchDragReorder(handle, row, '.step-row', '.step-rows-container', () => {
+                    const curContainerId = row.closest('.step-section')?.parentElement?.id || containerId;
+                    renumberStepSections(curContainerId);
+                    compileSteps(curContainerId);
+                });
             }
 
             if (insertAfterRow && insertAfterRow.parentNode === rowsContainer) {
@@ -4859,8 +5046,19 @@
                     images: importedImagesPayload.map(img => ({ mimeType: img.mimeType, data: img.data }))
                 };
                 const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
-                const result = await res.json();
-                if (result.status !== 'success' || !result.recipe) {
+                const rawBody = await res.text();
+                let result;
+                try {
+                    result = JSON.parse(rawBody);
+                } catch (parseErr) {
+                    setImportStatus('danger', '⚠️ 後端回傳非 JSON 格式，請確認 Google Apps Script 部署權限已設為「所有人」且已重新部署。');
+                    return;
+                }
+                if (result.status === 'success' && !result.recipe) {
+                    setImportStatus('danger', '⚠️ 後端 Google Apps Script 尚未更新部署「AI 食譜辨識」功能！請將最新的 db.gs 貼至 Apps Script，在「專案設定 → 指令碼屬性」新增 GEMINI_API_KEY，並點選「管理部署作業 → 編輯 → 建立新版本 → 部署」。');
+                    return;
+                }
+                if (result.status !== 'success') {
                     setImportStatus('danger', '⚠️ AI 辨識失敗：' + (result.message || '未知錯誤'));
                     return;
                 }
@@ -4875,7 +5073,7 @@
             }
         }
 
-        // 免 API Key 快速純文字規則解析
+        // 免 API Key 快速純文字規則解析（強化支援各種 IG / FB / 小紅書 / 部落格排版）
         function parseRecipeTextLocally() {
             const rawText = (document.getElementById('import-recipe-text')?.value || '').trim();
             if (!rawText) {
@@ -4911,11 +5109,105 @@
                 return currentStage;
             };
 
-            lines.forEach((line, idx) => {
+            const parseFractionOrNum = (str) => {
+                if (!str) return '';
+                const s = String(str).trim();
+                const frac = s.match(/^(\d+)\s*\/\s*(\d+)$/);
+                if (frac && parseFloat(frac[2]) > 0) {
+                    return String(Math.round((parseFloat(frac[1]) / parseFloat(frac[2])) * 10) / 10);
+                }
+                const range = s.match(/^(\d+(?:\.\d+)?)\s*[-~～]\s*(\d+(?:\.\d+)?)$/);
+                if (range) return range[1];
+                return s;
+            };
+
+            const tryParseSingleIngredient = (segment) => {
+                // 去除開頭符號與常見項目符號
+                let seg = segment.replace(/^[\-\*•·▪️▫️🔸🔹✔️✅👉⭐★●◆\s]+/, '').trim();
+                if (!seg) return null;
+
+                // 支援 `名稱 | % | 克數g` 管線格式
+                if (seg.includes('|')) {
+                    const parts = seg.split('|').map(p => p.trim()).filter(Boolean);
+                    if (parts.length >= 2) {
+                        const name = parts[0];
+                        let pct = '';
+                        let weight = '';
+                        parts.slice(1).forEach(p => {
+                            if (/%/.test(p)) pct = p.replace(/[^0-9.]/g, '');
+                            else if (/\d/.test(p)) weight = p.replace(/[^0-9.]/g, '');
+                        });
+                        if (name && (weight || pct)) return { name, pct, weight };
+                    }
+                }
+
+                // 保留括號內備註，先暫時移除再做數字匹配
+                let note = '';
+                const noteMatch = seg.match(/[（(]([^）)]+)[）)]\s*$/);
+                if (noteMatch) {
+                    note = noteMatch[1].trim();
+                    seg = seg.slice(0, noteMatch.index).trim();
+                }
+
+                // 1) 重量在前：例如 `250g 高筋麵粉`、`30克 無鹽奶油`
+                const frontMatch = seg.match(/^(\d+(?:\.\d+)?(?:\s*\/\s*\d+|\s*[-~～]\s*\d+(?:\.\d+)?)?)\s*(g|克|公克|ml|cc|毫升|顆|個|大匙|小匙|茶匙|湯匙|匙|片|張|包|瓶|杯|tbsp|tsp)\s+(.+)$/i);
+                if (frontMatch) {
+                    let weight = parseFractionOrNum(frontMatch[1]);
+                    const unitRaw = frontMatch[2];
+                    const unit = unitRaw.toLowerCase();
+                    let name = frontMatch[3].trim();
+                    if (unit && !['g', '克', '公克', 'ml', 'cc', '毫升'].includes(unit)) {
+                        name = `${name}(${frontMatch[1]}${unitRaw})`;
+                        if (['顆', '個'].includes(unit) && /蛋/.test(name)) {
+                            weight = String(Math.round(parseFloat(weight) * 50));
+                        }
+                    }
+                    if (note) name = `${name}(${note})`;
+                    return { name, pct: '', weight };
+                }
+
+                // 2) 名稱在前、重量在後（允許食材名含數字，如 T55法國粉、100%可可粉）
+                const backMatch = seg.match(/^(.+?)\s*[:：…]?\s*(?:(\d+(?:\.\d+)?)\s*%\s+)?(\d+(?:\.\d+)?(?:\s*\/\s*\d+|\s*[-~～]\s*\d+(?:\.\d+)?)?)\s*(g|克|公克|ml|cc|毫升|顆|個|大匙|小匙|茶匙|湯匙|匙|片|張|包|杯|tbsp|tsp)?\s*$/i);
+                if (backMatch) {
+                    let name = backMatch[1].replace(/[:：…\-]+$/, '').trim();
+                    const pct = backMatch[2] || '';
+                    let weight = parseFractionOrNum(backMatch[3]);
+                    const unitRaw = backMatch[4] || '';
+                    const unit = unitRaw.toLowerCase();
+
+                    // 過濾掉明顯不是食材的長句子或烤溫/時間行
+                    if (!name || name.length > 26 || /預熱|發酵|烘烤|烤溫|烤箱|分鐘|小時|步驟/.test(name)) return null;
+
+                    // 若括號裡有標註實際克數（如 雞蛋 1顆 (約50g)），優先取克數
+                    const noteGram = note.match(/(\d+(?:\.\d+)?)\s*(?:g|克)/i);
+                    if (unit && !['g', '克', '公克', 'ml', 'cc', '毫升'].includes(unit)) {
+                        name = `${name}(${backMatch[3]}${unitRaw})`;
+                        if (noteGram) {
+                            weight = noteGram[1];
+                        } else if (['顆', '個'].includes(unit) && /蛋/.test(name)) {
+                            weight = String(Math.round(parseFloat(weight) * 50));
+                        } else if (/小匙|茶匙|tsp/i.test(unitRaw)) {
+                            weight = String(Math.round(parseFloat(weight) * 5 * 10) / 10);
+                        } else if (/大匙|湯匙|tbsp/i.test(unitRaw)) {
+                            weight = String(Math.round(parseFloat(weight) * 15 * 10) / 10);
+                        }
+                    } else if (note) {
+                        name = `${name}(${note})`;
+                    }
+                    return { name, pct, weight };
+                }
+
+                return null;
+            };
+
+            lines.forEach((rawLine, idx) => {
+                const line = rawLine.replace(/^[\u200B-\u200D\uFEFF]/g, '').trim();
+                if (!line) return;
+
                 // 偵測上下火與時間（例如 180/170度 25分鐘、上火180下火170、180°C 烤20分）
-                const dualTemp = line.match(/(?:上火\s*)?(\d{2,3})\s*[\/／]\s*(?:下火\s*)?(\d{2,3})\s*(?:度|°C|℃|C)/i)
+                const dualTemp = line.match(/(?:上火\s*)?(\d{2,3})\s*[\/／]\s*(?:下火\s*)?(\d{2,3})\s*(?:度|°C|℃|C)?/i)
                     || line.match(/上火\s*(\d{2,3})\D+下火\s*(\d{2,3})/);
-                if (dualTemp) {
+                if (dualTemp && (/火|度|°C|℃|烤|爐/i.test(line))) {
                     if (!tempUp) tempUp = dualTemp[1];
                     if (!tempDown) tempDown = dualTemp[2];
                 } else {
@@ -4931,20 +5223,29 @@
                 }
 
                 // 切換至步驟模式
-                if (/^(?:[#【\[★●◆]*\s*)?(?:做法|作法|製作步驟|步驟|流程|方法)(?:\s*[】\]：:])?$/i.test(line)) {
+                if (/^(?:[#【\[《★●◆▪️🔸👉📋🍳]*\s*)?(?:做法|作法|製作步驟|步驟|流程|方法|操作步驟)(?:\s*[】\]》：:])?$/i.test(line)) {
                     mode = 'steps';
                     return;
                 }
+                // 切換至材料模式
+                if (/^(?:[#【\[《★●◆▪️🔸👉🍞🥣]*\s*)?(?:材料|食材|配方|食材清單|材料清單)(?:\s*[】\]》：:])?$/i.test(line)) {
+                    mode = 'ingredients';
+                    return;
+                }
 
-                // 區塊標題偵測：【油皮】、[內餡]、## 主麵團、油酥：
-                const bracketHeader = line.match(/^(?:##\s*|【|\[|《)([^】\]》]+)(?:】|\]|》)?[：:]?$/);
-                const colonHeader = line.match(/^([^\d\s:：]{2,14})[：:]$/);
-                if (bracketHeader || colonHeader) {
-                    const hTitle = (bracketHeader ? bracketHeader[1] : colonHeader[1]).trim();
+                // 區塊標題偵測：【油皮】、[內餡]、## 主麵團、油酥：、A. 中種麵團
+                const cleanHeaderLine = line.replace(/^[▪️▫️🔸🔹⭐★●◆🍞🥣📋]+\s*/, '').trim();
+                const bracketHeader = cleanHeaderLine.match(/^(?:##\s*|【|\[|《)([^】\]》]+)(?:】|\]|》)?[：:]?$/);
+                const colonHeader = cleanHeaderLine.match(/^([^\d\s:：]{2,18})[：:]$/);
+                const alphaHeader = cleanHeaderLine.match(/^[A-E][.、\)]\s*([^\d]{2,14})$/);
+                if (bracketHeader || colonHeader || alphaHeader) {
+                    const hTitle = (bracketHeader ? bracketHeader[1] : (colonHeader ? colonHeader[1] : alphaHeader[1])).trim();
                     if (/做法|作法|步驟|流程/.test(hTitle)) {
                         mode = 'steps';
                         currentStage = { stage: hTitle, items: [] };
                         steps.push(currentStage);
+                    } else if (/材料|食材|配方/.test(hTitle) && hTitle.length <= 6) {
+                        mode = 'ingredients';
                     } else if (mode === 'steps') {
                         currentStage = { stage: hTitle, items: [] };
                         steps.push(currentStage);
@@ -4958,31 +5259,38 @@
 
                 // 步驟列偵測（1. / 1、/ ① ）
                 const numberedStep = line.match(/^(?:\d+[.、\)]|[①②③④⑤⑥⑦⑧⑨⑩])\s*(.+)$/);
-                if (mode === 'steps' || (numberedStep && numberedStep[1].length >= 8 && !/\d+\s*(?:g|克|ml|%)$/i.test(line))) {
-                    mode = 'steps';
+                if (mode === 'steps') {
                     ensureStage().items.push(numberedStep ? numberedStep[1].trim() : line);
                     return;
                 }
-
-                // 食材列偵測（名稱 + 重量 / 百分比）
-                const ingMatch = line.match(/^[\-\*•·\s]*([^\d]+?)\s*[:：]?\s*(?:(\d+(?:\.\d+)?)\s*%\s*)?(\d+(?:\.\d+)?)\s*(g|克|ml|cc|顆|個|大匙|小匙|茶匙|匙|片|張)?\s*$/i);
-                if (ingMatch) {
-                    let name = ingMatch[1].trim();
-                    const pct = ingMatch[2] || '';
-                    let weight = ingMatch[3] || '';
-                    const unit = (ingMatch[4] || '').toLowerCase();
-                    if (unit && unit !== 'g' && unit !== '克' && unit !== 'ml' && unit !== 'cc') {
-                        name = `${name}(${weight}${ingMatch[4]})`;
-                        if ((unit === '顆' || unit === '個') && /蛋/.test(name)) {
-                            weight = String(Math.round(parseFloat(weight) * 50));
-                        }
-                    }
-                    ensureSection().items.push({ name, pct, weight });
+                if (numberedStep && numberedStep[1].length >= 10 && !tryParseSingleIngredient(numberedStep[1])) {
+                    mode = 'steps';
+                    ensureStage().items.push(numberedStep[1].trim());
                     return;
                 }
 
-                // 第一行無克數文字視為食譜名稱
-                if (idx === 0 && !mainName) {
+                // 食材列偵測（支援單行多項以 、 / ， / , 分隔）
+                const multiParts = line.split(/[、，,]/).map(s => s.trim()).filter(Boolean);
+                if (multiParts.length > 1) {
+                    const parsedMulti = multiParts.map(tryParseSingleIngredient).filter(Boolean);
+                    if (parsedMulti.length >= 2 || (parsedMulti.length === 1 && multiParts.length === 2 && !/\d/.test(multiParts[1]))) {
+                        parsedMulti.forEach(it => ensureSection().items.push(it));
+                        return;
+                    }
+                }
+
+                const singleIng = tryParseSingleIngredient(line);
+                if (singleIng) {
+                    ensureSection().items.push(singleIng);
+                    return;
+                }
+
+                // 第一行無克數文字視為食譜名稱（並嘗試擷取份數，如「芋頭酥（12顆）」）
+                if (idx <= 1 && !mainName && line.length <= 35 && !/^[烤溫|溫度|時間]/.test(line)) {
+                    const countInTitle = line.match(/(\d+(?:\.\d+)?)\s*(?:顆|份|個|條|條吐司)/);
+                    if (countInTitle) {
+                        ensureSection().count = countInTitle[1];
+                    }
                     const parsed = parseRecipeFullName(line.replace(/[（(][^）)]*[）)]/g, '').trim());
                     mainName = parsed.mainName || line;
                     versionName = parsed.versionName || '經典原味';
@@ -5000,7 +5308,7 @@
             });
 
             if (parsedRecipe.sections.length === 0 && parsedRecipe.steps.length === 0) {
-                setImportStatus('warning', '無法從這段文字辨識出食材或步驟，建議改用「🤖 AI 智慧辨識」解析更精準！');
+                setImportStatus('warning', '無法從這段文字辨識出食材或步驟，建議每行寫成「食材 克數g」（例如：高筋麵粉 250g）或使用「🤖 AI 智慧辨識」。');
                 return;
             }
 
@@ -5249,12 +5557,21 @@
             const totalMilk = bmRound(milks.reduce((s, i) => s + i.weight, 0));
             const totalYeast = bmRound(yeasts.reduce((s, i) => s + i.weight, 0));
             const totalLiquid = bmRound(totalWater + totalMilk);
+            const totalDoughWeight = bmRound(allItems.reduce((s, i) => s + i.weight, 0));
 
             return {
                 allItems, flours, waters, milks, yeasts, others,
                 preservedSections, doughMeta,
-                totalFlour, totalWater, totalMilk, totalLiquid, totalYeast
+                totalFlour, totalWater, totalMilk, totalLiquid, totalYeast, totalDoughWeight
             };
+        }
+
+        function resetBreadMethodTargetScale() {
+            const cEl = document.getElementById('bm_target_count');
+            const gEl = document.getElementById('bm_target_gram');
+            if (cEl) cEl.value = '';
+            if (gEl) gEl.value = '';
+            renderBreadMethodPreview();
         }
 
         function openBreadMethodModal(recipeContainerId, stepsContainerId) {
@@ -5277,12 +5594,18 @@
             if (summaryEl) {
                 summaryEl.innerHTML = `
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                        <span><strong>📊 偵測總基準：</strong>總粉量 <span class="text-primary fw-bold">${bmFmt(bmUnifiedBase.totalFlour)}g</span>（100%）</span>
+                        <span><strong>📊 偵測總基準：</strong>麵團總重 <span class="text-success fw-bold">${bmFmt(bmUnifiedBase.totalDoughWeight)}g</span>（總粉量 <span class="text-primary fw-bold">${bmFmt(bmUnifiedBase.totalFlour)}g</span>）</span>
                         <span>💧 液體 ${bmFmt(bmUnifiedBase.totalLiquid)}g（約 ${hydrationPct}%）｜ 🧫 酵母 ${bmFmt(bmUnifiedBase.totalYeast)}g（約 ${yeastPct}%）</span>
                     </div>
                     ${bmUnifiedBase.preservedSections.length > 0 ? `<div class="text-muted mt-1">※ 將自動保留非麵團區塊：${bmUnifiedBase.preservedSections.map(s => escHtml(s.title)).join('、')}</div>` : ''}
                 `;
             }
+
+            // 預填既有顆數與單顆克數（讓種麵＋主麵團總克數一起計算）
+            const cEl = document.getElementById('bm_target_count');
+            const gEl = document.getElementById('bm_target_gram');
+            if (cEl) cEl.value = bmUnifiedBase.doughMeta.count || '';
+            if (gEl) gEl.value = bmUnifiedBase.doughMeta.gram || '';
 
             const verOptWrap = document.getElementById('bm-version-opt-wrap');
             if (verOptWrap) {
@@ -5614,6 +5937,39 @@
                 ];
             }
 
+            // 依「顆數 × 單顆克數」將所有種麵＋主麵團等比例縮放，讓合計總重一致
+            const targetCountVal = parseFloat(document.getElementById('bm_target_count')?.value);
+            const targetGramVal = parseFloat(document.getElementById('bm_target_gram')?.value);
+            const hasCount = !isNaN(targetCountVal) && targetCountVal > 0;
+            const hasGram = !isNaN(targetGramVal) && targetGramVal > 0;
+
+            const rawDoughTotal = bmRound(outSections.reduce((sum, sec) =>
+                sum + sec.items.reduce((s, it) => s + (parseFloat(it.weight) || 0), 0), 0));
+
+            if (hasCount && hasGram && rawDoughTotal > 0) {
+                const desiredTotal = bmRound(targetCountVal * targetGramVal);
+                const scaleFactor = desiredTotal / rawDoughTotal;
+                outSections.forEach(sec => {
+                    sec.items.forEach(it => {
+                        it.weight = bmRound(it.weight * scaleFactor);
+                    });
+                });
+            }
+
+            // 同步更新主麵團標題上的顆數與單顆克數（代表整體麵團合計規格）
+            const combinedDoughTotal = bmRound(outSections.reduce((sum, sec) =>
+                sum + sec.items.reduce((s, it) => s + (parseFloat(it.weight) || 0), 0), 0));
+            const mainSecObj = outSections.find(s => s.title.startsWith('主麵團'));
+            if (mainSecObj) {
+                const finalCountStr = hasCount ? bmFmt(targetCountVal) : '';
+                const finalGramStr = hasGram
+                    ? bmFmt(targetGramVal)
+                    : (hasCount && combinedDoughTotal > 0 ? bmFmt(combinedDoughTotal / targetCountVal) : '');
+                mainSecObj.title = buildSectionTitle('主麵團', finalCountStr, finalGramStr);
+            }
+
+            const doughSectionsCount = outSections.length;
+
             // 附加保留的非麵團區塊（內餡、表面裝飾、包材）
             base.preservedSections.forEach(s => {
                 outSections.push({
@@ -5622,14 +5978,28 @@
                 });
             });
 
-            return { method, methodLabel, sections: outSections, steps: outSteps, warnings };
+            return {
+                method, methodLabel, sections: outSections, steps: outSteps, warnings,
+                combinedDoughTotal, doughSectionsCount,
+                targetCount: hasCount ? targetCountVal : 0,
+                targetGram: hasGram ? targetGramVal : (hasCount && combinedDoughTotal > 0 ? bmRound(combinedDoughTotal / targetCountVal) : 0)
+            };
         }
 
         function renderBreadMethodPreview() {
             bmLastConverted = computeBreadConversion();
             const warnEl = document.getElementById('bm-warning-msg');
             const previewEl = document.getElementById('bm-preview-area');
+            const totalBadge = document.getElementById('bm_target_total_badge');
             if (!bmLastConverted || !previewEl) return;
+
+            if (totalBadge) {
+                if (bmLastConverted.targetCount > 0) {
+                    totalBadge.innerText = `合計總重 ${bmFmt(bmLastConverted.combinedDoughTotal)}g（${bmFmt(bmLastConverted.targetCount)}顆 × 約 ${bmFmt(bmLastConverted.targetGram)}g/顆）`;
+                } else {
+                    totalBadge.innerText = `麵團合計總重 ${bmFmt(bmLastConverted.combinedDoughTotal)}g`;
+                }
+            }
 
             if (warnEl) {
                 if (bmLastConverted.warnings.length > 0) {
@@ -5641,6 +6011,11 @@
             }
 
             const updateSteps = document.getElementById('bm-update-steps')?.checked;
+            const doughPartsText = bmLastConverted.sections.slice(0, bmLastConverted.doughSectionsCount).map(sec => {
+                const w = bmRound(sec.items.reduce((s, i) => s + (parseFloat(i.weight) || 0), 0));
+                return `${escHtml(sec.title.split('-')[0])} ${bmFmt(w)}g`;
+            }).join(' + ');
+
             const secHtml = bmLastConverted.sections.map(sec => {
                 const totalW = bmRound(sec.items.reduce((s, i) => s + (parseFloat(i.weight) || 0), 0));
                 const rows = sec.items.map(it => `
@@ -5675,7 +6050,10 @@
 
             previewEl.innerHTML = `
                 <div class="p-3 rounded border bg-light">
-                    <div class="fw-bold text-dark mb-2">✨ 轉換預覽：<span class="badge bg-primary">${escHtml(bmLastConverted.methodLabel)}</span></div>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-1">
+                        <div class="fw-bold text-dark">✨ 轉換預覽：<span class="badge bg-primary">${escHtml(bmLastConverted.methodLabel)}</span></div>
+                        <div class="small fw-bold text-success">🍞 麵團合計：${bmFmt(bmLastConverted.combinedDoughTotal)}g <span class="text-muted fw-normal">(${doughPartsText})</span></div>
+                    </div>
                     <div class="row g-3">
                         <div class="col-md-6">${secHtml}</div>
                         <div class="col-md-6">${stepsHtml}</div>
@@ -5703,6 +6081,7 @@
                 });
             });
             parseAndRenderRecipe(recipeLines.join('\n'), bmTargetRecipeContainer, hasBrand, isRequired);
+            updateCombinedDoughSummary(bmTargetRecipeContainer);
 
             // 若有勾選，同步更新分階段製作步驟
             const updateSteps = document.getElementById('bm-update-steps')?.checked;
