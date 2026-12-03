@@ -231,6 +231,69 @@
             background-color: #198754;
             color: #fff;
         }
+
+        /* 食譜書卡片與廚房閱讀模式樣式 */
+        .recipe-book-card {
+            cursor: pointer;
+            transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+            border-left: 4px solid #d48a46 !important;
+        }
+
+        .recipe-book-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08) !important;
+        }
+
+        .kitchen-ing-row {
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.15s ease;
+        }
+
+        .kitchen-ing-row:hover {
+            background-color: #f8f9fa;
+        }
+
+        .kitchen-ing-row.checked {
+            background-color: #f1f8f5;
+            color: #6c757d;
+        }
+
+        .kitchen-ing-row.checked .kitchen-ing-name,
+        .kitchen-ing-row.checked .kitchen-ing-weight {
+            text-decoration: line-through;
+            opacity: 0.7;
+        }
+
+        .kitchen-check-box {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 2px solid #ced4da;
+            font-size: 0.75rem;
+            color: transparent;
+            flex-shrink: 0;
+            transition: all 0.15s ease;
+        }
+
+        .kitchen-ing-row.checked .kitchen-check-box {
+            background-color: #198754;
+            border-color: #198754;
+            color: #fff;
+        }
+
+        .exp-timeline-card {
+            border-left: 4px solid #0d6efd;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+
+        .exp-timeline-card:hover {
+            background-color: #f8f9fa;
+        }
     </style>
 </head>
 
@@ -257,16 +320,21 @@
     </div>
 
     <div class="container py-4 max-w-md" id="main-app">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-            <h2 class="mb-0" style="color: #6c757d;">🧑‍🔬 T³ 減法實驗室</h2>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="mb-0 fs-4 fw-bold" style="color: #5c4b3b; cursor: pointer;" onclick="showMainTab('tab-recipe-btn'); showRecipeBook();" title="回到我的食譜書">🧑‍🔬 T³ 減法實驗室</h2>
             <div class="d-flex flex-wrap align-items-center gap-1">
                 <button class="btn btn-sm btn-outline-secondary" id="btn-wake-lock" type="button"
                     onclick="toggleWakeLock()" title="開啟後手機螢幕將保持長亮不休眠">🌙 螢幕長亮: 關</button>
                 <button class="btn btn-sm btn-outline-success" id="btn-install-pwa" type="button"
                     onclick="handleInstallPwa()" title="將此網頁安裝至手機桌面，像 App 一樣使用">📲 安裝 App</button>
-                <button class="btn btn-sm btn-outline-primary auth-only" onclick="openContainerModal()">🥣 容器管理</button>
-                <button class="btn btn-sm btn-outline-primary auth-only" onclick="openOrderModal()">📦 訂單試算</button>
-                <button class="btn btn-sm btn-outline-primary auth-only" onclick="openPurchaseModal()">🛋️ 購買紀錄</button>
+                <div class="btn-group auth-only">
+                    <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">🧰 工具</button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        <li><button class="dropdown-item" type="button" onclick="openContainerModal()">🥣 容器管理</button></li>
+                        <li><button class="dropdown-item" type="button" onclick="openOrderModal()">📦 訂單試算</button></li>
+                        <li><button class="dropdown-item" type="button" onclick="openPurchaseModal()">🛋️ 購買紀錄</button></li>
+                    </ul>
+                </div>
                 <button class="btn btn-sm btn-outline-primary" id="btn-show-login" onclick="showLoginModal()">🔑
                     登入</button>
                 <button class="btn btn-sm btn-outline-secondary" id="btn-logout" onclick="handleLogout()"
@@ -305,19 +373,15 @@
             <option value="入爐烘烤"></option>
             <option value="出爐冷卻與裝飾"></option>
         </datalist>
-        <!-- 分頁導覽：點到哪一頁才載入哪一頁 -->
-        <ul class="nav nav-pills nav-fill mb-3 mt-3 bg-white rounded shadow-sm p-1" id="mainTabs" role="tablist">
+        <!-- 主導覽：簡化為 2 大入口 -->
+        <ul class="nav nav-pills nav-fill mb-3 mt-2 bg-white rounded shadow-sm p-1" id="mainTabs" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="tab-recipe-btn" data-bs-toggle="pill" data-bs-target="#tab-recipe"
-                    type="button" role="tab">📝 經典食譜管理</button>
+                <button class="nav-link active fw-bold" id="tab-recipe-btn" data-bs-toggle="pill" data-bs-target="#tab-recipe"
+                    type="button" role="tab">📚 食譜與實驗</button>
             </li>
             <li class="nav-item auth-only" role="presentation">
-                <button class="nav-link" id="tab-records-btn" data-bs-toggle="pill" data-bs-target="#tab-records"
-                    type="button" role="tab">🗂️ 實驗紀錄總覽庫</button>
-            </li>
-            <li class="nav-item auth-only" role="presentation">
-                <button class="nav-link" id="tab-experiment-btn" data-bs-toggle="pill" data-bs-target="#tab-experiment"
-                    type="button" role="tab">🧪 實驗紀錄</button>
+                <button class="nav-link fw-bold" id="tab-records-btn" data-bs-toggle="pill" data-bs-target="#tab-records"
+                    type="button" role="tab">🗂️ 實驗總覽庫</button>
             </li>
         </ul>
 
@@ -326,19 +390,113 @@
                 <div id="recordsContainer" class="accordion mb-4"></div>
             </div>
 
-            <!-- 經典原始食譜管理 -->
+            <!-- 📚 食譜與實驗（整合：食譜書首頁 ➔ 廚房閱讀模式 / 編輯食譜 / 實驗紀錄） -->
             <div class="tab-pane fade show active" id="tab-recipe" role="tabpanel">
-                <div class="card mb-4 border shadow-sm" id="admin-recipe-section">
-                    <div
-                        class="card-header bg-white py-3 border-bottom-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                        <h5 class="card-title mb-0 text-primary fw-bold">📝 經典原始食譜管理 (Master Recipe)</h5>
-                        <div class="d-flex gap-1 flex-wrap">
-                            <button class="btn btn-sm btn-primary auth-only" type="button"
-                                onclick="openRecipeImportModal()" title="上傳食譜截圖或貼上食譜文字，自動辨識填入表單">✨ 匯入截圖 / 文字</button>
-                            <button class="btn btn-sm btn-outline-success auth-only" type="button"
-                                onclick="showMainTab('tab-experiment-btn')">🧪 前往實驗紀錄</button>
+
+                <!-- View A：📚 我的食譜書首頁 -->
+                <div id="recipe-book-view">
+                    <div class="card border-0 shadow-sm mb-3">
+                        <div class="card-body py-3">
+                            <div class="row g-2 align-items-center">
+                                <div class="col-12 col-md">
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white border-end-0">🔍</span>
+                                        <input type="text" class="form-control border-start-0" id="recipe-book-search"
+                                            placeholder="搜尋食譜名稱或版本（例如：芋頭酥、中種、減糖）..." autocomplete="off"
+                                            oninput="renderRecipeBook()">
+                                        <button type="button" class="btn btn-outline-secondary" onclick="document.getElementById('recipe-book-search').value=''; renderRecipeBook();" title="清除搜尋">✕</button>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-auto d-flex gap-2">
+                                    <button type="button" class="btn btn-primary btn-sm flex-grow-1 fw-bold auth-only"
+                                        onclick="openNewRecipeEditor()">➕ 新增食譜</button>
+                                    <button type="button" class="btn btn-outline-primary btn-sm flex-grow-1 fw-bold auth-only"
+                                        onclick="openRecipeImportModal()">✨ 匯入截圖 / 文字</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
+                    <div id="recipe-book-grid" class="row g-3 mb-4">
+                        <div class="col-12 text-center text-muted py-4">
+                            <div class="spinner-border spinner-border-sm text-secondary me-2"></div>載入食譜書中...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- View B：📖 食譜主頁（廚房閱讀 / 編輯食譜 / 實驗紀錄 三合一） -->
+                <div id="recipe-detail-view" style="display: none;">
+                    <!-- 頂部返回與版本切換列 -->
+                    <div class="card border-0 shadow-sm mb-3">
+                        <div class="card-body py-2 px-3">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="showRecipeBook()">← 食譜書</button>
+                                    <h5 class="mb-0 fw-bold text-dark" id="detail-recipe-title">未命名食譜</h5>
+                                </div>
+                                <div class="d-flex gap-1 flex-wrap" id="detail-version-pills"></div>
+                            </div>
+                            <!-- 食譜內頁 3 子頁籤 -->
+                            <ul class="nav nav-pills nav-fill bg-light rounded p-1 small" id="detail-subtabs">
+                                <li class="nav-item">
+                                    <button type="button" class="nav-link active py-1 fw-bold" id="subtab-kitchen-btn"
+                                        onclick="switchDetailSubtab('kitchen')">👨‍🍳 廚房閱讀</button>
+                                </li>
+                                <li class="nav-item auth-only">
+                                    <button type="button" class="nav-link py-1 fw-bold" id="subtab-exp-btn"
+                                        onclick="switchDetailSubtab('exp')">🧪 實驗紀錄 <span class="badge bg-secondary ms-1" id="detail-exp-count">0</span></button>
+                                </li>
+                                <li class="nav-item auth-only">
+                                    <button type="button" class="nav-link py-1 fw-bold" id="subtab-edit-btn"
+                                        onclick="switchDetailSubtab('edit')">✏️ 編輯食譜</button>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- 子頁籤 1：👨‍🍳 廚房閱讀與備料秤重模式 -->
+                    <div id="subtab-kitchen">
+                        <div class="card border-0 shadow-sm mb-3">
+                            <div class="card-body py-2 px-3">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                    <div class="d-flex flex-wrap align-items-center gap-1">
+                                        <span class="small fw-bold text-muted me-1">⚖️ 倍率：</span>
+                                        <div class="btn-group btn-group-sm" role="group" id="kitchen-multiplier-group">
+                                            <button type="button" class="btn btn-outline-primary multiplier-btn" data-mult="0.5" onclick="setKitchenMultiplier(0.5)">0.5x</button>
+                                            <button type="button" class="btn btn-outline-primary multiplier-btn active" data-mult="1" onclick="setKitchenMultiplier(1)">1x</button>
+                                            <button type="button" class="btn btn-outline-primary multiplier-btn" data-mult="1.5" onclick="setKitchenMultiplier(1.5)">1.5x</button>
+                                            <button type="button" class="btn btn-outline-primary multiplier-btn" data-mult="2" onclick="setKitchenMultiplier(2)">2x</button>
+                                        </div>
+                                        <div class="input-group input-group-sm ms-1" id="kitchen-piece-scaler-wrap" style="width: 135px; display: none;">
+                                            <span class="input-group-text">做</span>
+                                            <input type="number" min="1" step="1" class="form-control text-center" id="kitchen-target-pieces" oninput="onKitchenPiecesInput()">
+                                            <span class="input-group-text">顆</span>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex flex-wrap align-items-center gap-1">
+                                        <span class="badge bg-warning-subtle text-dark border" id="kitchen-oven-badge"></span>
+                                        <button type="button" class="btn btn-sm btn-success py-0 px-2 auth-only" onclick="switchDetailSubtab('exp'); startNewRecord();">➕ 記一筆實驗</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="kitchen-ingredients-area" class="mb-3"></div>
+                        <div id="kitchen-steps-area" class="mb-4"></div>
+                    </div>
+
+                    <!-- 子頁籤 2：✏️ 編輯食譜（完整原始食譜編輯器） -->
+                    <div id="subtab-edit" style="display: none;">
+                        <div class="card mb-4 border shadow-sm" id="admin-recipe-section">
+                            <div
+                                class="card-header bg-white py-3 border-bottom-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <h5 class="card-title mb-0 text-primary fw-bold">✏️ 編輯經典食譜 (Master Recipe)</h5>
+                                <div class="d-flex gap-1 flex-wrap">
+                                    <button class="btn btn-sm btn-primary auth-only" type="button"
+                                        onclick="openRecipeImportModal()" title="上傳食譜截圖或貼上食譜文字，自動辨識填入表單">✨ 匯入截圖 / 文字</button>
+                                    <button class="btn btn-sm btn-outline-secondary" type="button"
+                                        onclick="switchDetailSubtab('kitchen')">👨‍🍳 回到閱讀模式</button>
+                                </div>
+                            </div>
 
                     <div id="masterRecipeBody">
                         <div class="card-body pt-0">
@@ -461,162 +619,194 @@
                         </div>
                     </div>
                 </div>
-            </div>
+                    </div> <!-- /#subtab-edit -->
 
-            <!-- 實驗紀錄 -->
-            <div class="tab-pane fade" id="tab-experiment" role="tabpanel">
-                <div class="text-muted small mb-2">💡 從「實驗紀錄總覽庫」點選一筆紀錄，或在「經典食譜管理」選擇配方後，即可在此新增 / 編輯實驗。</div>
-                <div id="record-selection-area" class="mb-4 p-3 border rounded shadow-sm auth-only"
-                    style="display: none; background-color: #e9ecef;">
-                    <button class="btn btn-primary w-100 mb-3 auth-only" onclick="startNewRecord()">➕
-                        新增一筆全新實驗數據</button>
-                    <h6 class="text-muted small mb-2">歷史實驗紀錄：</h6>
-                    <div id="historical-records-list" class="list-group"></div>
-                </div>
-
-                <form id="recordForm" class="auth-only" style="display: none;">
-                    <div class="mb-4 p-3 rounded border" style="background-color: #fdfbf7;">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <div class="section-title mb-0">🧪 實驗紀錄 <span id="record-mode-badge"
-                                    class="badge bg-success">新實驗</span></div>
+                    <!-- 子頁籤 3：🧪 實驗紀錄（快速記一筆 + 按需展開配方微調 + 時間軸回顧） -->
+                    <div id="subtab-exp" class="auth-only" style="display: none;">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div class="small text-muted">快速記錄烤溫、產量與心得；若有微調克數或步驟再展開下方區塊修改即可。</div>
+                            <button type="button" class="btn btn-primary btn-sm fw-bold text-nowrap ms-2" onclick="startNewRecord()">➕ 記一筆新實驗</button>
                         </div>
 
-                        <div class="mb-3 p-2 bg-white rounded border">
-                            <label class="form-label text-muted small mb-1 fw-bold">🎯 實驗目的 / 任務 <span
-                                    class="text-danger">*</span></label>
-                            <input type="text" list="purpose-list" class="form-control" id="experiment_purpose"
-                                placeholder="例如: 減糖30%實驗, 顧客訂單製作, 早餐調配, 試做" required>
-                        </div>
+                        <form id="recordForm" class="auth-only" style="display: none;">
+                            <div class="mb-4 p-3 rounded border shadow-sm" style="background-color: #fdfbf7;">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <div class="section-title mb-0">🧪 實驗紀錄 <span id="record-mode-badge"
+                                            class="badge bg-success">新實驗</span></div>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size: 0.78rem;" onclick="document.getElementById('recordForm').style.display='none'">收起表單</button>
+                                </div>
 
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <div class="text-muted small fw-bold">實驗配方明細 (實際秤重克數)</div>
-                            <div>
-                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 me-1"
-                                    style="font-size: 0.8rem;" onclick="openBaselineCompareModal()">👁️
-                                    對照原始基準比例</button>
-                                <button type="button" class="btn btn-sm btn-outline-warning text-dark py-0 px-2 me-1"
-                                    style="font-size: 0.8rem;"
-                                    onclick="openBreadMethodModal('actual-recipe-container', 'actual-steps-container')"
-                                    title="自動切換直接法、中種法、湯種法、液種法（含材料比例與步驟）">🍞 工法轉換</button>
-                                <button type="button" class="btn btn-sm btn-outline-info py-0 px-2 me-1"
-                                    style="font-size: 0.8rem;"
-                                    onclick="openRemainingScaleModal('actual-recipe-container')">⚖️ 剩餘食材回推</button>
-                                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
-                                    style="font-size: 0.8rem;" onclick="copyOriginalToActual()">⬇️ 帶入原始配方</button>
-                            </div>
-                        </div>
-                        <div id="actual-recipe-container"></div>
-                        <div class="d-flex gap-2 mt-1 mb-3">
-                            <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1 fw-bold auth-only"
-                                onclick="addRecipeSection('actual-recipe-container', true, false, '主麵團')">➕
-                                新增食材區塊</button>
-                            <button type="button" class="btn btn-sm btn-outline-primary flex-grow-1 fw-bold auth-only"
-                                onclick="addRecipeSection('actual-recipe-container', true, false, '📦 包材')">📦
-                                新增包材區塊</button>
-                        </div>
+                                <!-- ⚡ 30秒快速填寫區（永遠顯示） -->
+                                <div class="mb-2 p-2 bg-white rounded border">
+                                    <label class="form-label text-muted small mb-1 fw-bold">🎯 實驗目的 / 本次調整重點 <span
+                                            class="text-danger">*</span></label>
+                                    <input type="text" list="purpose-list" class="form-control form-control-sm" id="experiment_purpose"
+                                        placeholder="例如: 試做、減糖30%、換山茶花麵粉、改70%中種" required>
+                                </div>
 
-                        <!-- 📋 實驗製作步驟 (分階段與步驟) -->
-                        <div class="mb-3 p-3 bg-white rounded border">
-                            <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-1">
-                                <div class="section-title mb-0">📋 實驗製作步驟 (分階段與步驟)</div>
-                                <div class="d-flex gap-1 flex-wrap">
-                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
-                                        style="font-size: 0.8rem;" onclick="copyOriginalStepsToActual()"
-                                        title="將原始食譜步驟複製過來">⬇️ 帶入原始步驟</button>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2"
-                                        style="font-size: 0.8rem;"
-                                        onclick="syncStepSectionsFromRecipe('actual-recipe-container', 'actual-steps-container')"
-                                        title="將上方實驗配方區塊名稱帶入作為製作階段">🔗 帶入配方區塊</button>
-                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
-                                        style="font-size: 0.8rem;" id="btnToggleActualStepsMode"
-                                        onclick="toggleActualStepsViewMode()">📖 閱讀檢視</button>
+                                <div class="row g-2 mb-2">
+                                    <div class="col-4">
+                                        <label class="form-label text-muted small mb-1">實際上火</label>
+                                        <div class="input-group input-group-sm">
+                                            <input type="text" class="form-control" id="actual_temp_up">
+                                            <span class="input-group-text"><sup>o</sup>C</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-4">
+                                        <label class="form-label text-muted small mb-1">實際下火</label>
+                                        <div class="input-group input-group-sm">
+                                            <input type="text" class="form-control" id="actual_temp_down">
+                                            <span class="input-group-text"><sup>o</sup>C</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-4">
+                                        <label class="form-label text-muted small mb-1">實際時間</label>
+                                        <div class="input-group input-group-sm">
+                                            <input type="text" class="form-control" id="actual_time">
+                                            <span class="input-group-text">分</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row g-2 mb-2">
+                                    <div class="col-6">
+                                        <label class="form-label text-muted small mb-1">烤箱規格</label>
+                                        <select class="form-select form-select-sm" id="oven_spec">
+                                            <option value="">選擇...</option>
+                                            <option value="Panasonic 38L">Panasonic 38L</option>
+                                            <option value="中部電機">中部電機</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label text-muted small mb-1">成品數量</label>
+                                        <input type="text" class="form-control form-control-sm" id="yield_amount" placeholder="例如: 12顆">
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label text-muted small mb-1 fw-bold">📝 測試結果 (口感心得與下次調整建議)</label>
+                                    <textarea class="form-control form-control-sm" id="result_notes" rows="3" placeholder="例如：表皮酥脆、甜度剛好，下次可少烤 2 分鐘更濕潤"></textarea>
+                                </div>
+
+                                <!-- 🔧 按需展開：實驗配方明細 / 製作步驟 / 使用容器 -->
+                                <div class="accordion accordion-flush border rounded mb-3 bg-white" id="recordDetailAccordion">
+                                    <!-- 展開 1：實驗配方明細與成本 -->
+                                    <div class="accordion-item">
+                                        <h2 class="accordion-header">
+                                            <button class="accordion-button collapsed py-2 px-3 small fw-bold" type="button"
+                                                data-bs-toggle="collapse" data-bs-target="#collapseActualRecipe">
+                                                🍞 實驗配方明細與成本 <span class="badge bg-light text-secondary border ms-2 fw-normal">已帶入原配方・有改克數/換品牌再展開</span>
+                                            </button>
+                                        </h2>
+                                        <div id="collapseActualRecipe" class="accordion-collapse collapse">
+                                            <div class="accordion-body p-2 bg-light">
+                                                <div class="d-flex flex-wrap justify-content-end gap-1 mb-2">
+                                                    <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2"
+                                                        style="font-size: 0.78rem;" onclick="openBaselineCompareModal()">👁️ 對照原始比例</button>
+                                                    <button type="button" class="btn btn-sm btn-outline-warning text-dark py-0 px-2"
+                                                        style="font-size: 0.78rem;"
+                                                        onclick="openBreadMethodModal('actual-recipe-container', 'actual-steps-container')">🍞 工法轉換</button>
+                                                    <button type="button" class="btn btn-sm btn-outline-info py-0 px-2"
+                                                        style="font-size: 0.78rem;"
+                                                        onclick="openRemainingScaleModal('actual-recipe-container')">⚖️ 剩餘食材回推</button>
+                                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
+                                                        style="font-size: 0.78rem;" onclick="copyOriginalToActual()">⬇️ 重帶原配方</button>
+                                                </div>
+                                                <div id="actual-recipe-container"></div>
+                                                <div class="d-flex gap-2 mt-1 mb-2">
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1 fw-bold auth-only"
+                                                        onclick="addRecipeSection('actual-recipe-container', true, false, '主麵團')">➕ 新增食材區塊</button>
+                                                    <button type="button" class="btn btn-sm btn-outline-primary flex-grow-1 fw-bold auth-only"
+                                                        onclick="addRecipeSection('actual-recipe-container', true, false, '📦 包材')">📦 新增包材區塊</button>
+                                                </div>
+                                                <button type="button" class="btn btn-outline-warning btn-sm w-100 auth-only"
+                                                    onclick="calculateCost(this)">💰 計算食材成本</button>
+                                                <div id="costResult" class="mt-2" style="display:none;"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- 展開 2：實驗製作步驟 -->
+                                    <div class="accordion-item">
+                                        <h2 class="accordion-header">
+                                            <button class="accordion-button collapsed py-2 px-3 small fw-bold" type="button"
+                                                data-bs-toggle="collapse" data-bs-target="#collapseActualSteps">
+                                                📋 實驗製作步驟 <span class="badge bg-light text-secondary border ms-2 fw-normal">已帶入原步驟・有調整流程再展開</span>
+                                            </button>
+                                        </h2>
+                                        <div id="collapseActualSteps" class="accordion-collapse collapse">
+                                            <div class="accordion-body p-2 bg-light">
+                                                <div class="d-flex gap-1 flex-wrap justify-content-end mb-2">
+                                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
+                                                        style="font-size: 0.78rem;" onclick="copyOriginalStepsToActual()">⬇️ 帶入原始步驟</button>
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2"
+                                                        style="font-size: 0.78rem;"
+                                                        onclick="syncStepSectionsFromRecipe('actual-recipe-container', 'actual-steps-container')">🔗 帶入配方區塊</button>
+                                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2"
+                                                        style="font-size: 0.78rem;" id="btnToggleActualStepsMode"
+                                                        onclick="toggleActualStepsViewMode()">📖 閱讀檢視</button>
+                                                </div>
+                                                <div id="actual-steps-edit-wrap">
+                                                    <div id="actual-steps-container"></div>
+                                                    <div class="d-flex gap-2 mt-1">
+                                                        <button type="button"
+                                                            class="btn btn-sm btn-outline-secondary flex-grow-1 fw-bold auth-only"
+                                                            onclick="addStepSection('actual-steps-container', '製作階段', [''], true)">➕ 新增階段（區塊）</button>
+                                                    </div>
+                                                </div>
+                                                <div id="actual-steps-view-wrap" style="display: none;"></div>
+                                                <textarea class="form-control d-none" id="actual_steps" rows="3"></textarea>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- 展開 3：使用容器 -->
+                                    <div class="accordion-item">
+                                        <h2 class="accordion-header">
+                                            <button class="accordion-button collapsed py-2 px-3 small fw-bold" type="button"
+                                                data-bs-toggle="collapse" data-bs-target="#collapseActualContainers">
+                                                🥣 使用容器與模具設定 <span class="badge bg-light text-secondary border ms-2 fw-normal">選填</span>
+                                            </button>
+                                        </h2>
+                                        <div id="collapseActualContainers" class="accordion-collapse collapse">
+                                            <div class="accordion-body p-2 bg-light">
+                                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                                    <span class="text-muted small fw-bold">使用容器 (可多選 / 自訂)</span>
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2"
+                                                        style="font-size: 0.78rem;" onclick="openContainerModal()">管理容器庫</button>
+                                                </div>
+                                                <div id="container-rows"></div>
+                                                <div class="text-muted small" id="container-empty-hint">目前未使用容器（直接秤重製作）。</div>
+                                                <div class="d-flex gap-2 mt-2">
+                                                    <button type="button" class="btn btn-sm btn-outline-primary flex-grow-1"
+                                                        onclick="addContainerRow()">➕ 新增容器</button>
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1"
+                                                        onclick="addContainerRow({ custom: true })">✏️ 自訂容器</button>
+                                                </div>
+                                                <div id="container-summary" class="mt-2" style="display:none;"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-success flex-grow-1 fw-bold auth-only"
+                                        id="btnSaveRecord">💾 儲存實驗紀錄</button>
+                                    <button type="button" class="btn btn-warning auth-only fw-bold"
+                                        onclick="promoteRecordToRecipeVersion()" title="將本次實驗結果另存為經典配方新版本">🌟 升格新版</button>
                                 </div>
                             </div>
-                            <div id="actual-steps-edit-wrap">
-                                <div id="actual-steps-container"></div>
-                                <div class="d-flex gap-2 mt-1">
-                                    <button type="button"
-                                        class="btn btn-sm btn-outline-secondary flex-grow-1 fw-bold auth-only"
-                                        onclick="addStepSection('actual-steps-container', '製作階段', [''], true)">➕
-                                        新增階段（區塊）</button>
-                                </div>
-                            </div>
-                            <div id="actual-steps-view-wrap" style="display: none;"></div>
-                            <textarea class="form-control d-none" id="actual_steps" rows="3"></textarea>
-                        </div>
+                        </form>
 
-                        <div class="row mb-2">
-                            <div class="col-4">
-                                <label class="form-label text-muted small mb-1">實際上火</label>
-                                <div class="input-group input-group-sm">
-                                    <input type="text" class="form-control" id="actual_temp_up">
-                                    <span class="input-group-text"><sup>o</sup>C</span>
-                                </div>
-                            </div>
-                            <div class="col-4">
-                                <label class="form-label text-muted small mb-1">實際下火</label>
-                                <div class="input-group input-group-sm">
-                                    <input type="text" class="form-control" id="actual_temp_down">
-                                    <span class="input-group-text"><sup>o</sup>C</span>
-                                </div>
-                            </div>
-                            <div class="col-4">
-                                <label class="form-label text-muted small mb-1">實際時間</label>
-                                <div class="input-group input-group-sm">
-                                    <input type="text" class="form-control" id="actual_time">
-                                    <span class="input-group-text">分鐘</span>
-                                </div>
-                            </div>
+                        <!-- 歷史實驗時間軸 -->
+                        <div id="record-selection-area" class="mb-4 auth-only" style="display: none;">
+                            <h6 class="text-secondary fw-bold small mb-2">📜 歷史實驗時間軸（點擊可查看或修改）</h6>
+                            <div id="historical-records-list" class="d-flex flex-column gap-2"></div>
                         </div>
+                    </div> <!-- /#subtab-exp -->
 
-                        <!-- 🥣 烘焙容器 -->
-                        <div class="mb-3 p-2 bg-white rounded border">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="text-muted small fw-bold">🥣 使用容器 (可多選 / 自訂 / 不使用)</span>
-                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2"
-                                    style="font-size: 0.8rem;" onclick="openContainerModal()">管理容器庫</button>
-                            </div>
-                            <div id="container-rows"></div>
-                            <div class="text-muted small" id="container-empty-hint">目前未使用容器（直接秤重製作）。</div>
-                            <div class="d-flex gap-2 mt-2">
-                                <button type="button" class="btn btn-sm btn-outline-primary flex-grow-1"
-                                    onclick="addContainerRow()">➕ 新增容器</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1"
-                                    onclick="addContainerRow({ custom: true })">✏️ 自訂容器</button>
-                            </div>
-                            <div id="container-summary" class="mt-2" style="display:none;"></div>
-                        </div>
-
-                        <div class="row mb-2">
-                            <div class="col-6">
-                                <label class="form-label text-muted small mb-1">烤箱規格</label>
-                                <select class="form-select form-select-sm" id="oven_spec">
-                                    <option value="">選擇...</option>
-                                    <option value="Panasonic 38L">Panasonic 38L</option>
-                                    <option value="中部電機">中部電機</option>
-                                </select>
-                            </div>
-                            <div class="col-6">
-                                <label class="form-label text-muted small mb-1">成品數量</label>
-                                <input type="text" class="form-control form-control-sm" id="yield_amount">
-                            </div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label text-muted small mb-1">測試結果 (口感心得與品質評估)</label>
-                            <textarea class="form-control" id="result_notes" rows="3"></textarea>
-                        </div>
-                        <button type="button" class="btn btn-outline-warning w-100 mt-2 auth-only"
-                            onclick="calculateCost(this)">💰 計算食材成本</button>
-                        <div id="costResult" class="mt-2" style="display:none;"></div>
-                        <div class="d-flex gap-2 mt-3">
-                            <button type="submit" class="btn btn-success flex-grow-1 auth-only"
-                                id="btnSaveRecord">儲存實驗紀錄</button>
-                            <button type="button" class="btn btn-warning auth-only"
-                                onclick="promoteRecordToRecipeVersion()" title="將本次實驗結果另存為經典配方新版本">🌟 升格為經典配方版本</button>
-                        </div>
-                    </div>
-                </form>
-            </div>
+                </div> <!-- /#recipe-detail-view -->
+            </div> <!-- /#tab-recipe -->
         </div>
     </div>
 
@@ -1117,13 +1307,19 @@
             const adminPurchase = document.getElementById('admin-purchase-section');
             if (adminPurchase) adminPurchase.style.display = isLoggedIn ? 'block' : 'none';
 
-            // 未登入時只能使用「經典食譜管理」分頁，其餘實驗相關分頁需登入
-            if (!isLoggedIn) showMainTab('tab-recipe-btn');
+            // 未登入時只能使用「食譜與實驗」分頁的廚房閱讀模式
+            if (!isLoggedIn) {
+                showMainTab('tab-recipe-btn');
+                if (typeof switchDetailSubtab === 'function') switchDetailSubtab('kitchen');
+            }
 
             // 若有步驟內容且未登入，預設切換為閱讀檢視方便觀看
             if (typeof syncStepsModeForAuth === 'function') syncStepsModeForAuth();
 
-            if (dbRecords.length > 0 || dbRecipes.length > 0) renderRecordsAccordion();
+            if (dbRecords.length > 0 || dbRecipes.length > 0) {
+                if (typeof renderRecipeBook === 'function') renderRecipeBook();
+                renderRecordsAccordion();
+            }
         }
 
         function showLoginModal() {
@@ -2506,6 +2702,7 @@
                 refreshContainerSelects();
 
                 populateDatalists();
+                renderRecipeBook();
                 renderRecordsAccordion();
                 renderPurchases();
                 renderCloudOrders();
@@ -2513,6 +2710,8 @@
                 parseAndRenderSteps('', 'target-steps-container');
             } catch (error) {
                 container.innerHTML = '<p class="text-danger text-center">載入失敗</p>';
+                const grid = document.getElementById('recipe-book-grid');
+                if (grid) grid.innerHTML = '<div class="col-12 text-center text-danger py-4">⚠️ 載入雲端食譜失敗，請重新整理頁面。</div>';
                 parseAndRenderSteps('', 'target-steps-container');
             }
         }
@@ -2790,10 +2989,9 @@
             }
         }
 
-        // 選擇配方後，帶入原始配方並顯示歷史紀錄選項
-        function loadRecipeDetails(fullName, switchToRecipeTab = true) {
-            // 切換到經典食譜分頁（從實驗紀錄進入時由呼叫端自行切到實驗分頁）
-            if (switchToRecipeTab) showMainTab('tab-recipe-btn');
+        // 選擇配方後，進入食譜主頁（預設開啟廚房閱讀模式，並同步準備編輯器與實驗時間軸）
+        function loadRecipeDetails(fullName, openSubtab = 'kitchen') {
+            showMainTab('tab-recipe-btn');
 
             const recipe = dbRecipes.find(r => r.recipe_name === fullName);
             if (recipe) {
@@ -2809,11 +3007,29 @@
                 parseAndRenderSteps(recipe.target_steps || '', 'target-steps-container');
                 parseAndRenderSteps(recipe.target_steps || '', 'actual-steps-container');
 
-                // 找出該主品項下的所有歷史紀錄
+                // 更新食譜主頁標題與版本切換 Pills
+                const titleEl = document.getElementById('detail-recipe-title');
+                if (titleEl) titleEl.innerText = mainName || fullName;
+
+                const pillsEl = document.getElementById('detail-version-pills');
+                if (pillsEl) {
+                    const siblingVersions = dbRecipes.filter(r => parseRecipeFullName(r.recipe_name).mainName === mainName);
+                    pillsEl.innerHTML = siblingVersions.map(v => {
+                        const vName = parseRecipeFullName(v.recipe_name).versionName;
+                        const isActive = v.recipe_name === fullName;
+                        return `<button type="button" class="btn btn-sm py-0 px-2 ${isActive ? 'btn-primary fw-bold' : 'btn-outline-primary'}" onclick="loadRecipeDetails('${v.recipe_name.replace(/'/g, "\\'")}', currentDetailSubtab)">${escHtml(vName)}</button>`;
+                    }).join('');
+                }
+
+                // 找出該主品項下的所有歷史紀錄，渲染實驗時間軸卡片
                 const historyRecords = dbRecords.filter(r => {
                     const rMain = parseRecipeFullName(r.recipe_name).mainName;
                     return rMain === mainName || r.recipe_name === fullName;
                 });
+
+                const countBadge = document.getElementById('detail-exp-count');
+                if (countBadge) countBadge.innerText = historyRecords.length;
+
                 const listContainer = document.getElementById('historical-records-list');
                 listContainer.innerHTML = '';
 
@@ -2822,29 +3038,56 @@
                     const d = new Date(dateStr);
                     if (isNaN(d.getTime())) return dateStr;
                     const pad = n => n.toString().padStart(2, '0');
-                    return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+                    return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
                 };
 
                 if (historyRecords.length > 0) {
                     historyRecords.forEach(r => {
-                        const btn = document.createElement('button');
-                        btn.className = 'list-group-item list-group-item-action py-2 d-flex justify-content-between align-items-center';
-                        btn.innerHTML = `
-                            <div>
-                                <strong>🕒 ${formatDateStr(r.date)}</strong>
-                                ${r.experiment_purpose ? ' &nbsp;<span class="badge bg-info text-dark">' + r.experiment_purpose + '</span>' : ''}
+                        const card = document.createElement('div');
+                        card.className = 'card border shadow-sm exp-timeline-card';
+                        const tempStr = (r.actual_temp_up || r.actual_temp_down)
+                            ? `🔥 ${r.actual_temp_up || '-'}/${r.actual_temp_down || '-'}°C`
+                            : '';
+                        const timeStr = r.actual_time ? `⏱️ ${r.actual_time}分` : '';
+                        const yieldStr = r.yield_amount ? `📦 ${escHtml(r.yield_amount)}` : '';
+                        const notesPreview = r.result_notes ? escHtml(String(r.result_notes).slice(0, 80)) + (String(r.result_notes).length > 80 ? '…' : '') : '';
+                        card.innerHTML = `
+                            <div class="card-body py-2 px-3">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-1">
+                                    <div>
+                                        <strong class="small text-dark">🕒 ${formatDateStr(r.date)}</strong>
+                                        ${r.experiment_purpose ? `<span class="badge bg-info text-dark ms-1">${escHtml(r.experiment_purpose)}</span>` : ''}
+                                    </div>
+                                    <span class="badge bg-light text-secondary border">${escHtml(parseRecipeFullName(r.recipe_name).versionName)}</span>
+                                </div>
+                                <div class="small text-muted d-flex flex-wrap gap-2">
+                                    ${tempStr ? `<span>${tempStr}</span>` : ''}
+                                    ${timeStr ? `<span>${timeStr}</span>` : ''}
+                                    ${yieldStr ? `<span>${yieldStr}</span>` : ''}
+                                    ${r.oven_spec ? `<span>🎛️ ${escHtml(r.oven_spec)}</span>` : ''}
+                                    ${r.total_cost ? `<span class="text-success fw-bold">$${escHtml(r.total_cost)}</span>` : ''}
+                                </div>
+                                ${notesPreview ? `<div class="small text-dark mt-1 pt-1 border-top">📝 ${notesPreview}</div>` : ''}
                             </div>
-                            <span class="badge bg-light text-dark border">${parseRecipeFullName(r.recipe_name).versionName}</span>
                         `;
-                        btn.onclick = () => loadHistoricalRecord(r);
-                        listContainer.appendChild(btn);
+                        card.onclick = () => loadHistoricalRecord(r);
+                        listContainer.appendChild(card);
                     });
                 } else {
-                    listContainer.innerHTML = '<div class="text-muted small p-2">此品項目前尚無實驗紀錄。</div>';
+                    listContainer.innerHTML = '<div class="text-muted small p-3 bg-white rounded border text-center">此品項目前尚無實驗紀錄，點右上角「➕ 記一筆新實驗」即可開始記錄！</div>';
                 }
 
                 document.getElementById('record-selection-area').style.display = 'block';
                 document.getElementById('recordForm').style.display = 'none';
+
+                // 顯示食譜主頁並渲染廚房閱讀模式
+                document.getElementById('recipe-book-view').style.display = 'none';
+                document.getElementById('recipe-detail-view').style.display = 'block';
+
+                const targetSubtab = (openSubtab === false) ? 'exp' : (openSubtab === true ? 'kitchen' : openSubtab);
+                renderKitchenView(1);
+                switchDetailSubtab(targetSubtab);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
             }
         }
 
@@ -2891,8 +3134,9 @@
                 }
 
                 alert(`🎉 原始配方【${recipeName}】已成功儲存至雲端！`);
+                renderRecipeBook();
                 renderRecordsAccordion();
-                loadRecipeDetails(recipeName);
+                loadRecipeDetails(recipeName, 'kitchen');
             } catch (err) {
                 alert('⚠️ 網路錯誤：' + err.message);
             } finally {
@@ -2901,7 +3145,7 @@
             }
         }
 
-        // 開啟全新實驗紀錄表單
+        // 開啟全新實驗紀錄表單（快速填寫模式，詳細配方/步驟預設收合可按需展開）
         function startNewRecord() {
             currentRecordId = null;
             document.getElementById('recordForm').style.display = 'block';
@@ -2911,12 +3155,23 @@
 
             loadContainerRows('');
 
+            const modeBadge = document.getElementById('record-mode-badge');
+            if (modeBadge) { modeBadge.className = 'badge bg-success'; modeBadge.innerText = '新實驗'; }
+
+            // 預設收合展開項，讓快速記心得更簡潔
+            ['collapseActualRecipe', 'collapseActualSteps', 'collapseActualContainers'].forEach(cid => {
+                const el = document.getElementById(cid);
+                if (el && el.classList.contains('show')) {
+                    bootstrap.Collapse.getOrCreateInstance(el, { toggle: false }).hide();
+                }
+            });
+
             const resultDiv = document.getElementById('costResult');
             if (resultDiv) resultDiv.style.display = 'none';
             currentCalculatedCostStr = '';
 
             const saveBtn = document.getElementById('btnSaveRecord');
-            if (saveBtn) saveBtn.innerText = '儲存實驗紀錄';
+            if (saveBtn) saveBtn.innerText = '💾 儲存實驗紀錄';
 
             copyOriginalToActual();
             document.getElementById('recordForm').scrollIntoView({ behavior: 'smooth' });
@@ -2927,9 +3182,8 @@
             const record = dbRecords.find(r => String(r.id) === String(recordId));
             if (!record) return alert('找不到該筆實驗紀錄');
 
-            loadRecipeDetails(record.recipe_name, false);
+            loadRecipeDetails(record.recipe_name, 'exp');
             loadHistoricalRecord(record);
-            showMainTab('tab-experiment-btn');
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -2937,6 +3191,9 @@
         function loadHistoricalRecord(record) {
             if (!record) return;
             currentRecordId = record.id;
+
+            const modeBadge = document.getElementById('record-mode-badge');
+            if (modeBadge) { modeBadge.className = 'badge bg-warning text-dark'; modeBadge.innerText = '編輯歷史紀錄'; }
 
             document.getElementById('recordForm').style.display = 'block';
             document.getElementById('experiment_purpose').value = record.experiment_purpose || '試做';
@@ -3031,6 +3288,12 @@
         }
 
         function showMainTab(btnId) {
+            if (btnId === 'tab-experiment-btn') {
+                const recipeTab = document.getElementById('tab-recipe-btn');
+                if (recipeTab) bootstrap.Tab.getOrCreateInstance(recipeTab).show();
+                switchDetailSubtab('exp');
+                return;
+            }
             const btn = document.getElementById(btnId);
             if (btn) bootstrap.Tab.getOrCreateInstance(btn).show();
         }
@@ -3560,8 +3823,10 @@
                         }
 
                         currentRecordId = null;
-                        btn.innerText = '儲存實驗紀錄';
+                        btn.innerText = '💾 儲存實驗紀錄';
+                        renderRecipeBook();
                         renderRecordsAccordion();
+                        loadRecipeDetails(recipeName, 'exp');
                     } catch (err) {
                         alert('⚠️ 網路錯誤：' + err.message);
                     } finally {
@@ -5436,7 +5701,14 @@
             const modalEl = document.getElementById('recipeImportModal');
             if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).hide();
             showMainTab('tab-recipe-btn');
-            alert('✅ 已將食譜內容自動帶入表單！確認無誤後，請點擊下方「💾 建立/更新原始配方至資料庫」儲存。');
+            document.getElementById('recipe-book-view').style.display = 'none';
+            document.getElementById('recipe-detail-view').style.display = 'block';
+            const titleEl = document.getElementById('detail-recipe-title');
+            if (titleEl) titleEl.innerText = r.main_name || '匯入的新食譜';
+            const pillsEl = document.getElementById('detail-version-pills');
+            if (pillsEl) pillsEl.innerHTML = `<span class="badge bg-info-subtle text-dark border">${escHtml(r.version_name || '經典原味')}（尚未儲存）</span>`;
+            switchDetailSubtab('edit');
+            alert('✅ 已將食譜內容自動帶入編輯表單！確認無誤後，請點擊下方「💾 建立/更新原始配方至資料庫」儲存。');
         }
 
         // ====== 🍞 麵包工法自動轉換（直接法 / 中種法 / 湯種法 / 液種法） ======
@@ -6107,6 +6379,306 @@
 
             const modalEl = document.getElementById('breadMethodModal');
             if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+        }
+
+        // ====== 📚 我的食譜書首頁 + 👨‍🍳 廚房閱讀秤重模式 ======
+        let currentDetailSubtab = 'kitchen';
+        let kitchenMultiplier = 1;
+        let kitchenBasePieces = 0;
+
+        function renderRecipeBook() {
+            const grid = document.getElementById('recipe-book-grid');
+            if (!grid) return;
+
+            const kw = (document.getElementById('recipe-book-search')?.value || '').trim().toLowerCase();
+            const groups = new Map();
+
+            dbRecipes.forEach(r => {
+                if (!r.recipe_name) return;
+                const { mainName, versionName } = parseRecipeFullName(r.recipe_name);
+                if (kw && !r.recipe_name.toLowerCase().includes(kw) && !mainName.toLowerCase().includes(kw) && !versionName.toLowerCase().includes(kw)) {
+                    return;
+                }
+                if (!groups.has(mainName)) {
+                    groups.set(mainName, { mainName, versions: [] });
+                }
+                groups.get(mainName).versions.push({ ...r, versionName });
+            });
+
+            if (groups.size === 0) {
+                grid.innerHTML = dbRecipes.length === 0
+                    ? `<div class="col-12 text-center text-muted py-5 bg-white rounded border">
+                            <div class="fs-4 mb-2">📖</div>
+                            <div class="fw-bold mb-1">食譜書目前還是空的</div>
+                            <div class="small">登入後點選上方「➕ 新增食譜」或「✨ 匯入截圖 / 文字」建立第一道食譜！</div>
+                       </div>`
+                    : `<div class="col-12 text-center text-muted py-4 bg-white rounded border">找不到符合「${escHtml(kw)}」的食譜。</div>`;
+                return;
+            }
+
+            const isLoggedIn = checkAuth();
+            let html = '';
+            groups.forEach(g => {
+                const primary = g.versions[0];
+                const recCount = dbRecords.filter(rec => parseRecipeFullName(rec.recipe_name).mainName === g.mainName).length;
+                const tempBadge = (primary.target_temp_up || primary.target_temp_down)
+                    ? `🔥 ${primary.target_temp_up || '-'}/${primary.target_temp_down || '-'}°C`
+                    : '';
+                const timeBadge = primary.target_time ? `⏱️ ${primary.target_time}分` : '';
+
+                const verPills = g.versions.map(v => `
+                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.78rem;"
+                        onclick="event.stopPropagation(); loadRecipeDetails('${v.recipe_name.replace(/'/g, "\\'")}', 'kitchen')">
+                        ${escHtml(v.versionName)}
+                    </button>
+                `).join('');
+
+                html += `
+                    <div class="col-12 col-md-6 col-lg-4">
+                        <div class="card h-100 border shadow-sm recipe-book-card"
+                            onclick="loadRecipeDetails('${primary.recipe_name.replace(/'/g, "\\'")}', 'kitchen')">
+                            <div class="card-body py-3 px-3 d-flex flex-column justify-content-between">
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                        <h6 class="fw-bold text-dark mb-0 fs-6">${escHtml(g.mainName)}</h6>
+                                        <span class="badge bg-light text-secondary border text-nowrap">${g.versions.length} 版本${isLoggedIn && recCount > 0 ? ` · ${recCount} 次實驗` : ''}</span>
+                                    </div>
+                                    ${(tempBadge || timeBadge) ? `<div class="small text-muted mb-2">${tempBadge} ${timeBadge}</div>` : '<div class="mb-2"></div>'}
+                                </div>
+                                <div class="d-flex flex-wrap gap-1 pt-2 border-top">
+                                    ${verPills}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            grid.innerHTML = html;
+        }
+
+        function showRecipeBook() {
+            const book = document.getElementById('recipe-book-view');
+            const detail = document.getElementById('recipe-detail-view');
+            if (book) book.style.display = 'block';
+            if (detail) detail.style.display = 'none';
+            renderRecipeBook();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openNewRecipeEditor() {
+            document.getElementById('recipe_main_name').value = '';
+            document.getElementById('recipe_version_name').value = '經典原味';
+            document.getElementById('recipe_name').value = '';
+            document.getElementById('target-recipe-container').innerHTML = '';
+            parseAndRenderRecipe('', 'target-recipe-container', false, true);
+            parseAndRenderSteps('', 'target-steps-container');
+            document.getElementById('target_temp_up').value = '';
+            document.getElementById('target_temp_down').value = '';
+            document.getElementById('target_time').value = '';
+
+            document.getElementById('detail-recipe-title').innerText = '✨ 建立新食譜';
+            document.getElementById('detail-version-pills').innerHTML = '<span class="badge bg-info-subtle text-dark border">尚未儲存</span>';
+            document.getElementById('detail-exp-count').innerText = '0';
+
+            document.getElementById('recipe-book-view').style.display = 'none';
+            document.getElementById('recipe-detail-view').style.display = 'block';
+            switchDetailSubtab('edit');
+            setTimeout(() => document.getElementById('recipe_main_name')?.focus(), 50);
+        }
+
+        function switchDetailSubtab(subtab) {
+            if (!checkAuth() && (subtab === 'edit' || subtab === 'exp')) {
+                subtab = 'kitchen';
+            }
+            currentDetailSubtab = subtab;
+
+            const map = {
+                kitchen: { btn: 'subtab-kitchen-btn', pane: 'subtab-kitchen' },
+                exp: { btn: 'subtab-exp-btn', pane: 'subtab-exp' },
+                edit: { btn: 'subtab-edit-btn', pane: 'subtab-edit' }
+            };
+
+            Object.keys(map).forEach(k => {
+                const b = document.getElementById(map[k].btn);
+                const p = document.getElementById(map[k].pane);
+                if (b) b.classList.toggle('active', k === subtab);
+                if (p) p.style.display = (k === subtab) ? 'block' : 'none';
+            });
+
+            if (subtab === 'kitchen') {
+                renderKitchenView(kitchenMultiplier);
+            } else if (subtab === 'edit') {
+                document.querySelectorAll('#target-steps-container .step-text').forEach(autoResizeStepTextarea);
+            } else if (subtab === 'exp') {
+                document.querySelectorAll('#actual-steps-container .step-text').forEach(autoResizeStepTextarea);
+            }
+        }
+
+        function setKitchenMultiplier(mult) {
+            kitchenMultiplier = mult;
+            document.querySelectorAll('#kitchen-multiplier-group .multiplier-btn').forEach(btn => {
+                btn.classList.toggle('active', parseFloat(btn.dataset.mult) === mult);
+            });
+            const piecesInput = document.getElementById('kitchen-target-pieces');
+            if (piecesInput && kitchenBasePieces > 0) {
+                piecesInput.value = Math.round(kitchenBasePieces * mult * 10) / 10;
+            }
+            renderKitchenView(mult, false);
+        }
+
+        function onKitchenPiecesInput() {
+            const val = parseFloat(document.getElementById('kitchen-target-pieces')?.value);
+            if (!isNaN(val) && val > 0 && kitchenBasePieces > 0) {
+                kitchenMultiplier = val / kitchenBasePieces;
+                document.querySelectorAll('#kitchen-multiplier-group .multiplier-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                renderKitchenView(kitchenMultiplier, false);
+            }
+        }
+
+        function toggleKitchenIngredientCheck(el) {
+            el.classList.toggle('checked');
+        }
+
+        function renderKitchenView(mult = 1, resetPiecesInput = true) {
+            kitchenMultiplier = mult;
+            const ingArea = document.getElementById('kitchen-ingredients-area');
+            const stepsArea = document.getElementById('kitchen-steps-area');
+            const ovenBadge = document.getElementById('kitchen-oven-badge');
+            const scalerWrap = document.getElementById('kitchen-piece-scaler-wrap');
+            const piecesInput = document.getElementById('kitchen-target-pieces');
+            if (!ingArea || !stepsArea) return;
+
+            const recipeStr = compileRecipe('target-recipe-container', false);
+            const stepsStr = compileSteps('target-steps-container');
+            const up = document.getElementById('target_temp_up')?.value?.trim() || '';
+            const down = document.getElementById('target_temp_down')?.value?.trim() || '';
+            const time = document.getElementById('target_time')?.value?.trim() || '';
+
+            if (ovenBadge) {
+                const parts = [];
+                if (up || down) parts.push(`🔥 ${up || '-'}/${down || '-'}°C`);
+                if (time) parts.push(`⏱️ ${time}分`);
+                ovenBadge.innerText = parts.join(' · ');
+                ovenBadge.style.display = parts.length ? 'inline-block' : 'none';
+            }
+
+            // 解析區塊與克數
+            const sections = [];
+            let cur = null;
+            let detectedBasePieces = 0;
+
+            String(recipeStr || '').split('\n').forEach(line => {
+                if (!line.trim()) return;
+                if (line.startsWith('## ')) {
+                    const rawTitle = line.replace('## ', '').trim();
+                    const spec = parseSectionTitleSpec(rawTitle);
+                    const isPkg = rawTitle.includes('包材') || rawTitle.includes('📦');
+                    if (!isPkg && spec.count && !detectedBasePieces) {
+                        detectedBasePieces = parseFloat(spec.count) || 0;
+                    }
+                    cur = { rawTitle, spec, isPkg, rows: [] };
+                    sections.push(cur);
+                    return;
+                }
+                if (!cur) {
+                    cur = { rawTitle: '主麵團', spec: { name: '主麵團', count: '', gram: '' }, isPkg: false, rows: [] };
+                    sections.push(cur);
+                }
+                const parts = line.split(' | ');
+                const row = { name: parts[0] || '', pct: '', weight: 0, brand: '' };
+                parts.slice(1).forEach(p => {
+                    if (p.includes('%')) row.pct = p.trim();
+                    else if (p.includes('g') && !p.includes('$') && !p.includes('/')) row.weight = parseFloat(p.replace('g', '')) || 0;
+                    else if (p.includes('(') && !p.includes('$') && !p.includes('/')) row.brand = p.replace(/[()]/g, '').trim();
+                });
+                if (row.name) cur.rows.push(row);
+            });
+
+            kitchenBasePieces = detectedBasePieces;
+            if (scalerWrap && piecesInput) {
+                if (kitchenBasePieces > 0) {
+                    scalerWrap.style.display = 'flex';
+                    if (resetPiecesInput) piecesInput.value = Math.round(kitchenBasePieces * mult * 10) / 10;
+                } else {
+                    scalerWrap.style.display = 'none';
+                }
+            }
+
+            if (resetPiecesInput) {
+                document.querySelectorAll('#kitchen-multiplier-group .multiplier-btn').forEach(btn => {
+                    btn.classList.toggle('active', parseFloat(btn.dataset.mult) === mult);
+                });
+            }
+
+            // 計算麵團合併總重（若有多個種麵＋主麵團區塊）
+            const doughParts = [];
+            let doughTotalSum = 0;
+
+            const cardsHtml = sections.map(sec => {
+                const secTotal = Math.round(sec.rows.reduce((s, r) => s + (r.weight * mult), 0) * 10) / 10;
+                if (!sec.isPkg && typeof BM_DOUGH_SEC_MATCH !== 'undefined' && BM_DOUGH_SEC_MATCH.test(sec.spec.name)) {
+                    doughParts.push(`${escHtml(sec.spec.name)} ${bmFmt(secTotal)}g`);
+                    doughTotalSum += secTotal;
+                }
+                const scaledTitle = (sec.spec.count && mult !== 1)
+                    ? buildSectionTitle(sec.spec.name, bmFmt(parseFloat(sec.spec.count) * mult), sec.spec.gram)
+                    : sec.rawTitle;
+
+                const rowsHtml = sec.rows.map(r => {
+                    const scaledW = Math.round(r.weight * mult * 10) / 10;
+                    const unit = sec.isPkg ? '個' : 'g';
+                    return `
+                        <div class="d-flex justify-content-between align-items-center py-2 px-3 border-bottom kitchen-ing-row" onclick="toggleKitchenIngredientCheck(this)">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="kitchen-check-box">✓</span>
+                                <div>
+                                    <span class="fw-bold kitchen-ing-name" style="font-size: 1rem;">${escHtml(r.name)}</span>
+                                    ${r.brand ? `<span class="text-muted small ms-1">(${escHtml(r.brand)})</span>` : ''}
+                                </div>
+                            </div>
+                            <div class="text-end text-nowrap">
+                                ${r.pct ? `<span class="text-muted small me-2">${escHtml(r.pct)}</span>` : ''}
+                                <span class="fw-bold text-primary kitchen-ing-weight" style="font-size: 1.05rem;">${scaledW > 0 ? bmFmt(scaledW) + ' ' + unit : '—'}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="card border-0 shadow-sm mb-3">
+                        <div class="card-header bg-white py-2 px-3 d-flex justify-content-between align-items-center">
+                            <span class="fw-bold text-primary">${sec.isPkg ? '📦' : '🍞'} ${escHtml(scaledTitle)}</span>
+                            ${!sec.isPkg && secTotal > 0 ? `<span class="badge bg-light text-secondary border">小計 ${bmFmt(secTotal)}g</span>` : ''}
+                        </div>
+                        <div class="card-body p-0">
+                            ${rowsHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const combinedBanner = doughParts.length >= 2
+                ? `<div class="alert alert-info py-2 px-3 small mb-3"><strong>🍞 麵團合計總重：${bmFmt(doughTotalSum)}g</strong> <span class="text-muted">(${doughParts.join(' + ')})</span></div>`
+                : '';
+
+            ingArea.innerHTML = sections.length > 0
+                ? `<div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-bold text-secondary">🥣 備料秤重清單（點擊食材可打勾標記「已秤好」）</span>
+                        ${mult !== 1 ? `<span class="badge bg-primary">目前倍率：${bmFmt(mult)}x</span>` : ''}
+                   </div>${combinedBanner}${cardsHtml}`
+                : '<div class="alert alert-light border text-muted small">此食譜尚未填寫食材明細。</div>';
+
+            // 步驟勾選清單
+            stepsArea.innerHTML = `
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-white py-2 px-3 fw-bold text-secondary">📋 製作步驟（點擊步驟可標記完成）</div>
+                    <div class="card-body p-3">
+                        ${renderStepsViewerHtml(stepsStr, true)}
+                    </div>
+                </div>
+            `;
         }
     </script>
 </body>
