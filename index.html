@@ -1257,6 +1257,9 @@
         let currentRemainingParsedRows = [];
         let currentRemainingScaledRows = [];
         let currentOrderId = null;
+        let currentDetailSubtab = 'kitchen';
+        let kitchenMultiplier = 1;
+        let kitchenBasePieces = 0;
 
         // ====== 配方名稱與版本解析工具 ======
         function parseRecipeFullName(fullName) {
@@ -5440,8 +5443,8 @@
                     const unitRaw = backMatch[4] || '';
                     const unit = unitRaw.toLowerCase();
 
-                    // 過濾掉明顯不是食材的長句子或烤溫/時間行
-                    if (!name || name.length > 26 || /預熱|發酵|烘烤|烤溫|烤箱|分鐘|小時|步驟/.test(name)) return null;
+                    // 過濾掉明顯不是食材的長句子或烤溫/時間行（注意：不可誤殺「速發酵母」「發酵奶油」）
+                    if (!name || name.length > 26 || /預熱|烘烤|烤溫|烤箱|分鐘|小時|步驟|(?:基礎|最後|室溫|冷藏|二次|延續)發酵/.test(name)) return null;
 
                     // 若括號裡有標註實際克數（如 雞蛋 1顆 (約50g)），優先取克數
                     const noteGram = note.match(/(\d+(?:\.\d+)?)\s*(?:g|克)/i);
@@ -6382,10 +6385,6 @@
         }
 
         // ====== 📚 我的食譜書首頁 + 👨‍🍳 廚房閱讀秤重模式 ======
-        let currentDetailSubtab = 'kitchen';
-        let kitchenMultiplier = 1;
-        let kitchenBasePieces = 0;
-
         function renderRecipeBook() {
             const grid = document.getElementById('recipe-book-grid');
             if (!grid) return;
