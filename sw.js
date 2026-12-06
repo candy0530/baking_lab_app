@@ -1,4 +1,4 @@
-const CACHE_NAME = 'baking-lab-v7';
+const CACHE_NAME = 'baking-lab-v8';
 const APP_SHELL = [
     './',
     './index.html',
