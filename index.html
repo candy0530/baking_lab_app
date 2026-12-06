@@ -6683,16 +6683,19 @@
             }
         });
 
-        // 填充廚房閱讀模式的「閱讀對象」下拉選單（登入且有實驗紀錄時，優先預設讀取最新一筆實驗紀錄）
+        // 填充廚房閱讀模式的「閱讀對象」下拉選單（預設顯示目前選取版本的食譜，確保切換版本時能直接看到該版本；亦可隨時切換成任一實驗紀錄）
         function populateKitchenSourceSelect(fullName, historyRecords) {
             const bar = document.getElementById('kitchen-source-bar');
             const sel = document.getElementById('kitchen-source-select');
             if (!bar || !sel) return;
 
+            const currentVer = parseRecipeFullName(fullName).versionName;
+            const masterLabel = `📖 經典食譜：${currentVer}`;
+
             if (!checkAuth() || !historyRecords || historyRecords.length === 0) {
                 kitchenSourceId = 'master';
                 bar.style.display = 'none';
-                sel.innerHTML = '<option value="master">📖 經典原始食譜（基準配方）</option>';
+                sel.innerHTML = `<option value="master">${escHtml(masterLabel)}</option>`;
                 return;
             }
 
@@ -6704,19 +6707,19 @@
                 return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
             };
 
-            let opts = historyRecords.map((r, idx) => {
+            const opts = [`<option value="master">${escHtml(masterLabel)}</option>`];
+            historyRecords.forEach((r, idx) => {
                 const tag = idx === 0 ? '【最新實驗】' : '';
                 const purpose = r.experiment_purpose ? ` · ${r.experiment_purpose}` : '';
                 const ver = parseRecipeFullName(r.recipe_name).versionName;
                 const label = `🧪 ${tag}${fmtDate(r.date)}${purpose} (${ver})`;
-                return `<option value="record:${escHtml(String(r.id))}">${escHtml(label)}</option>`;
+                opts.push(`<option value="record:${escHtml(String(r.id))}">${escHtml(label)}</option>`);
             });
-            opts.push('<option value="master">📖 經典原始食譜（基準配方）</option>');
             sel.innerHTML = opts.join('');
 
-            // 預設選取最新一筆實驗紀錄
-            kitchenSourceId = 'record:' + String(historyRecords[0].id);
-            sel.value = kitchenSourceId;
+            // 預設顯示目前所選版本的經典食譜，避免切換版本時被其他版本的實驗紀錄蓋掉
+            kitchenSourceId = 'master';
+            sel.value = 'master';
             bar.style.display = 'block';
         }
 
